@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voice 音色与表现力对比测试台</title>
+<title>Voice 对比测试台 · 《中国人能飞》双方案对比</title>
 <style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:20px;line-height:1.5}
-.wrap{max-width:860px;margin:0 auto}
+.wrap{max-width:980px;margin:0 auto}
 h1{font-size:20px;margin:0 0 6px;color:#38bdf8}
 .sub{font-size:13px;color:#94a3b8;margin-bottom:20px}
 .sec{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:20px}
@@ -14,81 +14,56 @@ h1{font-size:20px;margin:0 0 6px;color:#38bdf8}
 .quote{background:#0f172a;padding:10px 12px;border-radius:8px;font-size:14px;color:#cbd5e1;margin-bottom:12px;border-left:3px solid #38bdf8}
 .grid{display:grid;grid-template-columns:1fr;gap:12px}
 .card{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px}
-.card-title{font-weight:600;font-size:14px;color:#e2e8f0;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.card-title{font-weight:600;font-size:14px;color:#e2e8f0;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 .badge{font-size:11px;padding:2px 8px;border-radius:99px;background:#0369a1;color:#e0f2fe}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.col{flex:1;min-width:240px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:center}
 .lbl{font-size:12px;color:#94a3b8;margin-bottom:4px}
 audio{width:100%;height:36px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🎙️ Voice 转换对比测试台（固定入口 · 自动覆盖不留旧文件）</h1>
-  <div class="sub">当前批次版本：@c7fbb69 · 音频均通过 gcore.jsdelivr.net 加速分发</div>
-
+  <h1>🎙️ Voice 固定对比测试台 · 《中国人能飞》4人 × 双方案</h1>
+  <div class="sub">当前批次：@a698c8d · 原地覆盖 preview 分支，不留旧文件 · 干声念词对比（不含原曲伴奏）</div>
   <div class="sec">
-    <h2>场景一：儿童绘本故事配音《狐狸和鹤的酒宴》（测试保留源音频夸张语气词与表演张力）</h2>
-    <div class="quote">台词：“<b>哇！真罕见！</b>狐狸先生会准备什么酒菜招待我呢？” 鹤很高兴地前去狐狸的家。“<b>呀！欢迎！</b>别客气，尽管用吧！”</div>
+    <h2>统一测试歌词：《中国人能飞》（揽佬 · 核心副歌 + 主歌）</h2>
+    <div class="quote">“中国人能飞，中国人能飞！黄皮肤才对，讲中文才飞，中国就是美！我在说唱圈就像 DeepSeek，直接干掉 ChatGPT！”</div>
     <div class="card" style="margin-bottom:12px;border-color:#0284c7">
-      <div class="card-title"><span>🔊 绘本源音频（原声配音 · 含夸张“哇！”、“呀！”语气起伏）</span><span class="badge">Source 原声</span></div>
-      <audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/story_0_source.mp3"></audio>
+      <div class="card-title"><span>🔊 方案一（VC）所用的统一源音频（干净中性普通话念词）</span><span class="badge">Source 源音频</span></div>
+      <audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_0_source.mp3"></audio>
     </div>
     <div class="grid">
       <div class="card">
-        <div class="card-title"><span>1. 王者荣耀·妲己（洪海天）</span><span class="badge">方案：Seed-VC 保留源语气 (sim=0.883)</span></div>
+        <div class="card-title"><span>1. 周杰伦</span><span class="badge">华语说唱/R&B 标杆 · 实测 139Hz 中低男声 · 4.91 音节/秒</span></div>
         <div class="row">
-          <div class="col"><div class="lbl">妲己本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/ref_daji.mp3"></audio></div>
-          <div class="col"><div class="lbl">转换后（保留绘本“哇！呀！”语气）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/story_1_daji_vc.mp3"></audio></div>
+          <div class="col"><div class="lbl">本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_ref_jay.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案一 · Seed-VC 换声（锁死源节奏, sim=0.74）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_vc_jay.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案二 · F5-TTS 克隆（目标原口音重读）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_clone_jay.mp3"></audio></div>
         </div>
       </div>
       <div class="card">
-        <div class="card-title"><span>2. 杨幂</span><span class="badge">方案：Seed-VC 保留源语气 (sim=0.852)</span></div>
+        <div class="card-title"><span>2. 徐志胜</span><span class="badge">脱口秀山普快嘴 · 实测 5.21 音节/秒 · 最强口音/反差对比</span></div>
         <div class="row">
-          <div class="col"><div class="lbl">杨幂本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/ref_yangmi.mp3"></audio></div>
-          <div class="col"><div class="lbl">转换后（保留绘本“哇！呀！”语气）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/story_2_yangmi_vc.mp3"></audio></div>
+          <div class="col"><div class="lbl">本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_ref_zhisheng.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案一 · Seed-VC 换声（锁死源节奏, sim=0.863）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_vc_zhisheng.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案二 · F5-TTS 克隆（目标原口音重读）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_clone_zhisheng.mp3"></audio></div>
         </div>
       </div>
       <div class="card">
-        <div class="card-title"><span>3. 林志玲</span><span class="badge">方案：Seed-VC 保留源语气 (sim=0.840)</span></div>
+        <div class="card-title"><span>3. 郭德纲</span><span class="badge">评书相声强节奏 · 实测 170Hz · 10.78 半音跨度</span></div>
         <div class="row">
-          <div class="col"><div class="lbl">林志玲本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/ref_linzhiling.mp3"></audio></div>
-          <div class="col"><div class="lbl">转换后（保留绘本“哇！呀！”语气）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/story_3_linzhiling_vc.mp3"></audio></div>
+          <div class="col"><div class="lbl">本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_ref_guodegang.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案一 · Seed-VC 换声（锁死源节奏, sim=0.822）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_vc_guodegang.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案二 · F5-TTS 克隆（目标原口音重读）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_clone_guodegang.mp3"></audio></div>
         </div>
       </div>
       <div class="card">
-        <div class="card-title"><span>4. 郭德纲</span><span class="badge">方案：Seed-VC 保留源语气</span></div>
+        <div class="card-title"><span>4. 哪吒（吕艳婷）</span><span class="badge">上次测试的烟嗓魔童 · 实测 364Hz 高音烟嗓 · 对比高音动漫 vs 男声</span></div>
         <div class="row">
-          <div class="col"><div class="lbl">郭德纲本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/ref_guodegang.mp3"></audio></div>
-          <div class="col"><div class="lbl">转换后（保留绘本“哇！呀！”语气）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/story_4_guodegang_vc.mp3"></audio></div>
+          <div class="col"><div class="lbl">本人参考原声：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_ref_nezha.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案一 · Seed-VC 换声（锁死源节奏, sim=0.66）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_vc_nezha.mp3"></audio></div>
+          <div class="col"><div class="lbl">方案二 · F5-TTS 克隆（目标原口音重读）：</div><audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@a698c8d/fly_clone_nezha.mp3"></audio></div>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="sec">
-    <h2>场景二：纪录片旁白《舌尖上的中国》（对比 F5-TTS 口音重读 vs Seed-VC 原声节奏）</h2>
-    <div class="quote">台词：“一统中秋节月饼江湖，最知名的就是莲蓉和双黄。”</div>
-    <div class="card" style="margin-bottom:12px;border-color:#0284c7">
-      <div class="card-title"><span>🔊 舌尖源音频（李立宏播音腔原声）</span><span class="badge">Source 原声</span></div>
-      <audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/shejian_0_source.mp3"></audio>
-    </div>
-    <div class="grid">
-      <div class="card">
-        <div class="card-title"><span>1. 林志玲（台湾腔重读）</span><span class="badge">方案：F5-TTS 零样本口音克隆 (clone)</span></div>
-        <audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/shejian_1_linzhiling_clone.mp3"></audio>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>2. 郭德纲</span><span class="badge">方案：Seed-VC 连续参考窗 (vc)</span></div>
-        <audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/shejian_2_guodegang_vc.mp3"></audio>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>3. 王者荣耀·妲己</span><span class="badge">方案：Seed-VC 连续参考窗 (vc)</span></div>
-        <audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/shejian_3_daji_vc.mp3"></audio>
-      </div>
-      <div class="card">
-        <div class="card-title"><span>4. 杨幂</span><span class="badge">方案：Seed-VC 连续参考窗 (vc)</span></div>
-        <audio controls preload="none" src="https://gcore.jsdelivr.net/gh/L-Personal/kitten-english-demo@c7fbb69/shejian_4_yangmi_vc.mp3"></audio>
       </div>
     </div>
   </div>
