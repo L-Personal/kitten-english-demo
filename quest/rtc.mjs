@@ -158,11 +158,26 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
     onPhase?.('connecting', '正在连接千问实时语音…');
     const offer = await pc.createOffer({offerToReceiveAudio: true, offerToReceiveVideo: false});
     await pc.setLocalDescription(offer);
+    if (pc.iceGatheringState !== 'complete') {
+      await new Promise(resolve => {
+        const timer = setTimeout(resolve, 1500);
+        pc.addEventListener('icegatheringstatechange', () => {
+          if (pc.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); }
+        });
+      });
+    }
+    const localSdp = pc.localDescription?.sdp || offer.sdp;
 
     const headers = {'Content-Type': 'application/sdp'};
     if (passcode) headers['x-quest-pass'] = passcode;
     const endpoint = `${url}${url.includes('?') ? '&' : '?'}model=${encodeURIComponent(model)}`;
-    const resp = await fetch(endpoint, {method: 'POST', headers, body: offer.sdp});
+    let resp;
+    try {
+      resp = await fetch(endpoint, {method: 'POST', headers, body: localSdp});
+    } catch {
+      throw new Error(`连不上 FC（请检查 FC 地址，并确认 FC 代码里允许来源已改成 ${location.origin}）`);
+    }
+    if (resp.status === 401) throw new Error('访问口令（PASSCODE）不对，请在模型设置里核对');
     if (!resp.ok) {
       const detail = (await resp.text()).slice(0, 160);
       throw new Error(`握手失败 (${resp.status}) ${detail}`);

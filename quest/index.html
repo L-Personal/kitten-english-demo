@@ -80,6 +80,11 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .mic-circle:active,.mic-circle[data-active=true]{background:var(--coral);transform:scale(1.07)}
 .mic-circle svg{width:28px;height:28px}
 .mic-caption{font-size:12.5px;font-weight:750;color:var(--muted)}
+.live-error{width:100%;padding:12px 14px;border-radius:14px;background:#fdecea;border:1.5px solid #e6a29a;color:#8a2117;font-size:13px;line-height:1.45;display:grid;gap:8px;text-align:left}
+.live-error[hidden]{display:none}
+.live-error-actions{display:flex;gap:8px}
+.live-error-actions button{flex:1;min-height:38px;border-radius:10px;font-size:13px;font-weight:700;border:1.5px solid #d48c84;background:#fff;color:#8a2117}
+.live-error-actions button.primary{background:#1a5c4b;border-color:#1a5c4b;color:#fff}
 .chip-row{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .chip-btn{min-height:44px;padding:8px 6px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-size:13.5px;font-weight:750;color:var(--ink);display:flex;align-items:center;justify-content:center;white-space:nowrap}
 .chip-btn:active{border-color:var(--green);background:var(--green-soft)}
@@ -203,6 +208,14 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
         <p class="prompt-zh" id="prompt-zh"></p>
       </div>
 
+      <div class="live-error" id="live-error" hidden role="alert">
+        <span id="live-error-text"></span>
+        <div class="live-error-actions">
+          <button class="primary" id="btn-retry-live" type="button">重新连接千问</button>
+          <button id="btn-fix-settings" type="button">检查设置</button>
+        </div>
+      </div>
+
       <div class="topic-bar" id="topic-bar" hidden></div>
     </div>
 
@@ -252,7 +265,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
   </div>
 </div>
 
-<audio id="audio" preload="none" aria-hidden="true"></audio>
+<audio id="audio" autoplay playsinline preload="none" aria-hidden="true"></audio>
 <script type="module" src="./app.mjs"></script>
 </body>
 </html>

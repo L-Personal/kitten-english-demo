@@ -7,6 +7,7 @@ const dom = Object.fromEntries([
   'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
   'btn-home', 'stars', 'orb-ring', 'orb-art', 'prompt-card', 'prompt-en', 'prompt-zh',
+  'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
   'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'chip-row',
   'win-actions', 'btn-again', 'btn-to-chat', 'audio',
 ].map(id => [id, document.getElementById(id)]));
@@ -236,13 +237,18 @@ function render() {
   dom['win-actions'].hidden = !won;
   dom['prompt-card'].dataset.highlight = String(!won);
 
-  if (liveSession) {
+  if (isLiveMode()) {
     dom['chip-row'].hidden = true;
-    dom['btn-mic'].dataset.active = String(!liveMuted);
-    dom['mic-caption'].textContent = liveMuted ? '已静音 · 点一下继续说' : '实时通话中 · 直接开口聊';
+    dom['chip-row'].innerHTML = '';
+    dom['btn-mic'].dataset.active = String(Boolean(liveSession && !liveMuted));
+    if (liveSession) {
+      dom['live-error'].hidden = true;
+      dom['mic-caption'].textContent = liveMuted ? '已静音 · 点一下继续说' : '千问实时语音已接通 · 直接开口说';
+    }
     return;
   }
 
+  dom['live-error'].hidden = true;
   dom['chip-row'].hidden = false;
   if (!won) {
     const choices = getChoices(state);
@@ -258,7 +264,7 @@ function render() {
       dom['chip-row'].appendChild(btn);
     }
     dom['orb-ring'].dataset.phase = 'listening';
-    dom['mic-caption'].textContent = '按住说话 · 或直接点下方试试';
+    dom['mic-caption'].textContent = '演示预览模式 · 点右上角接千问真语音';
   } else {
     dom['btn-again'].textContent = state.mode === 'chest' ? '换新谜底' : '换组合再玩';
     dom['orb-ring'].dataset.phase = 'win';
@@ -306,7 +312,9 @@ function stopLive() {
 
 async function startLive(mode) {
   stopLive();
+  dom['live-error'].hidden = true;
   dom['chip-row'].hidden = true;
+  dom['chip-row'].innerHTML = '';
   dom['mic-caption'].textContent = '正在连接千问实时语音…';
   try {
     liveSession = await connectBailianRtc({
@@ -329,15 +337,18 @@ async function startLive(mode) {
       },
       onError(msg) {
         if (!state) return;
-        dom['prompt-zh'].textContent = `连接异常：${msg}`;
+        dom['live-error-text'].textContent = `千问语音报错：${msg}`;
+        dom['live-error'].hidden = false;
       },
     });
     render();
   } catch (err) {
     liveSession = null;
     if (!state) return;
-    state.subZh = `未连上千问（${err.message}），已切回演示模式`;
-    render();
+    dom['orb-ring'].dataset.phase = 'idle';
+    dom['mic-caption'].textContent = '千问未连接，请先解决上方提示';
+    dom['live-error-text'].textContent = `千问未连上：${err.message}`;
+    dom['live-error'].hidden = false;
   }
 }
 
@@ -356,7 +367,7 @@ function commitChoice(choice) {
 function stopMicSim() {
   recording = false;
   dom['btn-mic'].dataset.active = 'false';
-  if (!liveSession) dom['mic-caption'].textContent = '按住说话 · 或直接点下方试试';
+  if (!isLiveMode()) dom['mic-caption'].textContent = '演示预览模式 · 点右上角接千问真语音';
   if (micStream) {
     for (const t of micStream.getTracks()) t.stop();
     micStream = null;
@@ -365,10 +376,14 @@ function stopMicSim() {
 
 async function startMicSim() {
   if (!state || state.mood === 'win' || recording) return;
-  if (liveSession) {
-    liveMuted = !liveMuted;
-    liveSession.setMuted(liveMuted);
-    render();
+  if (isLiveMode()) {
+    if (liveSession) {
+      liveMuted = !liveMuted;
+      liveSession.setMuted(liveMuted);
+      render();
+    } else {
+      void startLive(state.mode);
+    }
     return;
   }
   recording = true;
@@ -386,7 +401,7 @@ async function startMicSim() {
 }
 
 function finishMicSim() {
-  if (liveSession || !recording || !state) return;
+  if (isLiveMode() || liveSession || !recording || !state) return;
   stopMicSim();
   const choices = getChoices(state);
   const pick = choices.find(c => c.style === 'full') || choices[0];
@@ -395,6 +410,8 @@ function finishMicSim() {
 
 function openMode(mode) {
   stopLive();
+  ensureCtx();
+  dom.audio.muted = false;
   dom['view-home'].hidden = true;
   dom['view-stage'].hidden = false;
   state = createSession(mode, mode === 'chest' ? {riddleIndex: riddleCounter++} : {});
@@ -434,6 +451,8 @@ dom['btn-to-chat'].onclick = () => openMode('chat');
 const openModal = () => { syncSettingsUi(); dom['settings-modal'].hidden = false; };
 dom['open-settings-home'].onclick = openModal;
 dom['open-settings-stage'].onclick = openModal;
+dom['btn-fix-settings'].onclick = openModal;
+dom['btn-retry-live'].onclick = () => { if (state && isLiveMode()) void startLive(state.mode); };
 dom['close-settings'].onclick = () => { dom['settings-modal'].hidden = true; };
 dom['settings-modal'].onclick = e => { if (e.target === dom['settings-modal']) dom['settings-modal'].hidden = true; };
 document.querySelectorAll('.provider').forEach(btn => {
