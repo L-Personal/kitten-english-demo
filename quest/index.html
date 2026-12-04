@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f1e6">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; media-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; media-src 'self' blob:; connect-src 'self' https://*.fcapp.run https://*.fc.aliyuncs.com http://127.0.0.1:* http://localhost:*; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>StoryQuest</title>
 <style>
 :root{
@@ -233,26 +233,21 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     </div>
     <div class="provider-list" role="radiogroup" aria-label="选择语音引擎">
       <button class="provider" data-provider="demo" type="button" aria-pressed="true">
-        <span class="provider-title">免 Key 演示模式 <span class="tag free">当前</span></span>
-        <span class="provider-sub">先试动画和互动，0 费用。</span>
+        <span class="provider-title">免 Key 演示模式 <span class="tag free">离线试玩</span></span>
+        <span class="provider-sub">不填地址直接点玩全部动画和整句提示。</span>
       </button>
       <button class="provider" data-provider="qwen" type="button" aria-pressed="false">
-        <span class="provider-title">阿里云千问 Omni <span class="tag six">性价比最高</span></span>
-        <span class="provider-sub">qwen3.8-omni-flash-realtime，国内直连。</span>
-      </button>
-      <button class="provider" data-provider="gemini" type="button" aria-pressed="false">
-        <span class="provider-title">Google Gemini 4 Live <span class="tag ten">有免费层</span></span>
-        <span class="provider-sub">Immergo 同款英语口音。</span>
-      </button>
-      <button class="provider" data-provider="doubao" type="button" aria-pressed="false">
-        <span class="provider-title">火山引擎豆包 Realtime <span class="tag free">按分钟计</span></span>
-        <span class="provider-sub">0.2 元/分钟一口价，适合长聊。</span>
+        <span class="provider-title">阿里云千问 Omni Realtime <span class="tag six">实时真语音</span></span>
+        <span class="provider-sub">qwen3.8-omni-flash-realtime，通过你的阿里云 FC 转发建连。</span>
       </button>
     </div>
     <div class="key-box" id="key-box" hidden>
-      <label for="api-key-input">API Key</label>
-      <input id="api-key-input" type="password" placeholder="选定模型后再填入" autocomplete="off">
-      <p class="key-hint">仅保存在本机浏览器；确认页面满意后接通真语音。</p>
+      <label for="relay-url-input">阿里云 FC 触发器地址</label>
+      <input id="relay-url-input" type="url" placeholder="https://xxxx.cn-beijing.fcapp.run" autocomplete="off">
+      <label for="relay-pass-input">访问口令（你在 FC 里设的 PASSCODE）</label>
+      <input id="relay-pass-input" type="password" placeholder="防陌生人调用的自设口令" autocomplete="off">
+      <button class="btn-primary" id="save-settings" type="button">保存并启用千问实时语音</button>
+      <p class="key-hint" id="key-hint">仅保存在当前手机浏览器本地；API Key 留在你自己的 FC 环境变量里，不会进网页。</p>
     </div>
   </div>
 </div>

@@ -1,7 +1,10 @@
-import {CHAT_TOPICS, applyTurn, createSession, getChoices} from './scenes.mjs';
+import {CHAT_TOPICS, CHEST_RIDDLES, CUPS, FRUITS, applyTurn, createSession, getChoices} from './scenes.mjs';
+import {connectBailianRtc} from './rtc.mjs';
 
+const STORAGE_KEY = 'storyquest_cfg_v1';
 const dom = Object.fromEntries([
   'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
+  'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
   'btn-home', 'stars', 'orb-ring', 'orb-art', 'prompt-card', 'prompt-en', 'prompt-zh',
   'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'chip-row',
@@ -14,6 +17,34 @@ let riddleCounter = 0;
 let audioCtx = null;
 let recording = false;
 let micStream = null;
+let liveSession = null;
+let liveMuted = false;
+
+function loadConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return {provider: 'demo', relayUrl: '', passcode: ''};
+}
+function saveConfig(next) {
+  cfg = next;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+  syncSettingsUi();
+}
+let cfg = loadConfig();
+
+const isLiveMode = () => cfg.provider === 'qwen' && Boolean(cfg.relayUrl);
+
+function syncSettingsUi() {
+  document.querySelectorAll('.provider').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.provider === cfg.provider));
+  });
+  dom['key-box'].hidden = cfg.provider !== 'qwen';
+  dom['relay-url-input'].value = cfg.relayUrl || '';
+  dom['relay-pass-input'].value = cfg.passcode || '';
+  dom['open-settings-home'].textContent = isLiveMode() ? '千问真语音' : '模型设置';
+}
 
 function ensureCtx() {
   if (!AudioCtx) return null;
@@ -53,13 +84,13 @@ function playSfx(kind) {
 }
 
 function playHumanClip(clipName) {
-  if (!clipName) return;
+  if (!clipName || liveSession) return;
   const audio = dom.audio;
   audio.pause();
   audio.src = new URL(`./audio/${clipName}.mp3`, import.meta.url).href;
   dom['orb-ring'].dataset.phase = 'speaking';
   const done = () => {
-    if (!state) return;
+    if (!state || liveSession) return;
     dom['orb-ring'].dataset.phase = state.mood === 'win' ? 'win' : 'listening';
   };
   audio.onended = done;
@@ -180,7 +211,7 @@ function render() {
   dom['prompt-en'].textContent = state.promptEn;
   dom['prompt-zh'].textContent = state.subZh;
 
-  if (state.mode === 'chat') {
+  if (state.mode === 'chat' && !liveSession) {
     dom['topic-bar'].hidden = false;
     dom['topic-bar'].innerHTML = '';
     CHAT_TOPICS.forEach((t, idx) => {
@@ -205,6 +236,14 @@ function render() {
   dom['win-actions'].hidden = !won;
   dom['prompt-card'].dataset.highlight = String(!won);
 
+  if (liveSession) {
+    dom['chip-row'].hidden = true;
+    dom['btn-mic'].dataset.active = String(!liveMuted);
+    dom['mic-caption'].textContent = liveMuted ? '已静音 · 点一下继续说' : '实时通话中 · 直接开口聊';
+    return;
+  }
+
+  dom['chip-row'].hidden = false;
   if (!won) {
     const choices = getChoices(state);
     dom['chip-row'].style.gridTemplateColumns = `repeat(${choices.length}, 1fr)`;
@@ -219,9 +258,86 @@ function render() {
       dom['chip-row'].appendChild(btn);
     }
     dom['orb-ring'].dataset.phase = 'listening';
+    dom['mic-caption'].textContent = '按住说话 · 或直接点下方试试';
   } else {
     dom['btn-again'].textContent = state.mode === 'chest' ? '换新谜底' : '换组合再玩';
     dom['orb-ring'].dataset.phase = 'win';
+  }
+}
+
+function applyLiveTags(tags) {
+  if (!state || !tags) return;
+  let changed = false;
+  if (state.mode === 'bear') {
+    if (tags.FRUIT && !state.fruit) {
+      const f = FRUITS.find(x => x.id === tags.FRUIT);
+      if (f) { state.fruit = f; state.step = Math.max(state.step, 1); playSfx('unlock'); changed = true; }
+    }
+    if (tags.CUP && !state.cup) {
+      const c = CUPS.find(x => x.id === tags.CUP);
+      if (c) { state.cup = c; state.step = Math.max(state.step, 2); playSfx('unlock'); changed = true; }
+    }
+    if (tags.WIN && state.mood !== 'win') {
+      state.step = 3; state.mood = 'win'; playSfx('win'); changed = true;
+    }
+  } else if (state.mode === 'chest') {
+    if (tags.LOCK && ['size', 'color', 'sound'].includes(tags.LOCK) && !state.unlocked.includes(tags.LOCK)) {
+      state.unlocked = [...state.unlocked, tags.LOCK];
+      state.step = state.unlocked.length;
+      playSfx('unlock');
+      changed = true;
+    }
+    if (tags.WIN && !state.won) {
+      const match = CHEST_RIDDLES.find(r => r.id === tags.WIN);
+      if (match) state.riddle = match;
+      state.won = true; state.step = 3; state.mood = 'win'; playSfx('win'); changed = true;
+    }
+  }
+  if (changed) render();
+}
+
+function stopLive() {
+  if (liveSession) {
+    liveSession.close();
+    liveSession = null;
+  }
+  liveMuted = false;
+}
+
+async function startLive(mode) {
+  stopLive();
+  dom['chip-row'].hidden = true;
+  dom['mic-caption'].textContent = '正在连接千问实时语音…';
+  try {
+    liveSession = await connectBailianRtc({
+      relayUrl: cfg.relayUrl,
+      passcode: cfg.passcode,
+      mode,
+      audioEl: dom.audio,
+      onPhase(phase, text) {
+        if (!state) return;
+        dom['orb-ring'].dataset.phase = state.mood === 'win' ? 'win' : phase;
+        dom['mic-caption'].textContent = text;
+      },
+      onEvent(ev) {
+        if (!state || ev.type !== 'transcript') return;
+        if (ev.text) {
+          state.promptEn = ev.text;
+          dom['prompt-en'].textContent = ev.text;
+        }
+        applyLiveTags(ev.tags);
+      },
+      onError(msg) {
+        if (!state) return;
+        dom['prompt-zh'].textContent = `连接异常：${msg}`;
+      },
+    });
+    render();
+  } catch (err) {
+    liveSession = null;
+    if (!state) return;
+    state.subZh = `未连上千问（${err.message}），已切回演示模式`;
+    render();
   }
 }
 
@@ -240,7 +356,7 @@ function commitChoice(choice) {
 function stopMicSim() {
   recording = false;
   dom['btn-mic'].dataset.active = 'false';
-  dom['mic-caption'].textContent = '按住说话 · 或直接点下方试试';
+  if (!liveSession) dom['mic-caption'].textContent = '按住说话 · 或直接点下方试试';
   if (micStream) {
     for (const t of micStream.getTracks()) t.stop();
     micStream = null;
@@ -249,6 +365,12 @@ function stopMicSim() {
 
 async function startMicSim() {
   if (!state || state.mood === 'win' || recording) return;
+  if (liveSession) {
+    liveMuted = !liveMuted;
+    liveSession.setMuted(liveMuted);
+    render();
+    return;
+  }
   recording = true;
   dom.audio.pause();
   dom['btn-mic'].dataset.active = 'true';
@@ -264,7 +386,7 @@ async function startMicSim() {
 }
 
 function finishMicSim() {
-  if (!recording || !state) return;
+  if (liveSession || !recording || !state) return;
   stopMicSim();
   const choices = getChoices(state);
   const pick = choices.find(c => c.style === 'full') || choices[0];
@@ -272,15 +394,21 @@ function finishMicSim() {
 }
 
 function openMode(mode) {
+  stopLive();
   dom['view-home'].hidden = true;
   dom['view-stage'].hidden = false;
   state = createSession(mode, mode === 'chest' ? {riddleIndex: riddleCounter++} : {});
   render();
-  playSfx('ping');
-  playHumanClip(state.clip);
+  if (isLiveMode()) {
+    void startLive(mode);
+  } else {
+    playSfx('ping');
+    playHumanClip(state.clip);
+  }
 }
 
 function goHome() {
+  stopLive();
   stopMicSim();
   dom.audio.pause();
   state = null;
@@ -293,7 +421,8 @@ dom['start-chest'].onclick = () => openMode('chest');
 dom['start-chat'].onclick = () => openMode('chat');
 dom['btn-home'].onclick = goHome;
 dom['orb-ring'].onclick = () => {
-  if (state?.clip) playHumanClip(state.clip);
+  if (liveSession) liveSession.promptAgain();
+  else if (state?.clip) playHumanClip(state.clip);
   else playSfx('ping');
 };
 dom['btn-mic'].addEventListener('pointerdown', e => { e.preventDefault(); void startMicSim(); });
@@ -302,7 +431,7 @@ dom['btn-mic'].addEventListener('pointercancel', stopMicSim);
 dom['btn-again'].onclick = () => { if (state) openMode(state.mode); };
 dom['btn-to-chat'].onclick = () => openMode('chat');
 
-const openModal = () => { dom['settings-modal'].hidden = false; };
+const openModal = () => { syncSettingsUi(); dom['settings-modal'].hidden = false; };
 dom['open-settings-home'].onclick = openModal;
 dom['open-settings-stage'].onclick = openModal;
 dom['close-settings'].onclick = () => { dom['settings-modal'].hidden = true; };
@@ -311,7 +440,22 @@ document.querySelectorAll('.provider').forEach(btn => {
   btn.onclick = () => {
     const id = btn.dataset.provider;
     document.querySelectorAll('.provider').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    dom['key-box'].hidden = id === 'demo';
+    dom['key-box'].hidden = id !== 'qwen';
+    if (id === 'demo') {
+      saveConfig({...cfg, provider: 'demo'});
+    }
   };
 });
-window.addEventListener('pagehide', stopMicSim);
+dom['save-settings'].onclick = () => {
+  const relayUrl = dom['relay-url-input'].value.trim();
+  const passcode = dom['relay-pass-input'].value.trim();
+  if (!/^https?:\/\//i.test(relayUrl)) {
+    dom['key-hint'].textContent = '请填写以 https:// 开头的 FC 触发器地址';
+    return;
+  }
+  saveConfig({provider: 'qwen', relayUrl, passcode});
+  dom['settings-modal'].hidden = true;
+  if (state) void startLive(state.mode);
+};
+syncSettingsUi();
+window.addEventListener('pagehide', () => { stopLive(); stopMicSim(); });
