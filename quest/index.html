@@ -79,6 +79,20 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .mic-circle{width:76px;height:76px;border-radius:50%;background:var(--green);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 8px 22px #1a5c4b3b;transition:transform .12s,background .15s}
 .mic-circle:active,.mic-circle[data-active=true]{background:var(--coral);transform:scale(1.07)}
 .mic-circle svg{width:28px;height:28px}
+.setup-banner{width:100%;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:16px;background:var(--green-soft);border:1.5px solid #9cc7b9;color:var(--green);font-size:13.5px;font-weight:750;text-align:left}
+.setup-banner[hidden]{display:none}
+.setup-banner b{display:block;font-size:14px}
+.setup-banner small{display:block;font-weight:500;color:#2f6859;margin-top:2px}
+.setup-banner span{flex-shrink:0;padding:6px 11px;border-radius:999px;background:var(--green);color:#fff;font-size:12px;font-weight:750}
+.hints-box{width:100%;display:grid;gap:6px;text-align:left}
+.hints-box[hidden]{display:none}
+.hints-title{font-size:12px;font-weight:750;color:var(--muted);text-align:center}
+.hints-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.hint-pill{padding:6px 11px;border-radius:999px;background:var(--card);border:1.5px dashed #b9ccb9;color:var(--green);font-size:13px;font-weight:700;user-select:none}
+.live-tools{display:flex;gap:8px;width:100%;justify-content:center}
+.live-tools[hidden]{display:none}
+.tool-pill{min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:13px;font-weight:700}
+.tool-pill:active{border-color:var(--green);background:var(--green-soft)}
 .mic-caption{font-size:12.5px;font-weight:750;color:var(--muted)}
 .live-error{width:100%;padding:12px 14px;border-radius:14px;background:#fdecea;border:1.5px solid #e6a29a;color:#8a2117;font-size:13px;line-height:1.45;display:grid;gap:8px;text-align:left}
 .live-error[hidden]{display:none}
@@ -126,6 +140,14 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     </div>
 
     <h1 class="home-title" id="home-title">选一关玩</h1>
+
+    <button class="setup-banner" id="setup-banner" type="button">
+      <div>
+        <b>先接入你的阿里云千问真语音</b>
+        <small>填入 FC 转发地址和口令后，直接开口对话闯关</small>
+      </div>
+      <span>去设置</span>
+    </button>
 
     <div class="quest-list">
       <button class="quest-card" id="start-bear" type="button">
@@ -220,14 +242,20 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     </div>
 
     <div class="bottom-dock" id="input-zone">
-      <button class="mic-circle" id="btn-mic" type="button" data-active="false" aria-label="按住说话">
+      <button class="mic-circle" id="btn-mic" type="button" data-active="false" aria-label="静音或继续说话">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/>
           <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6"/>
         </svg>
       </button>
-      <p class="mic-caption" id="mic-caption">按住说话 · 或直接点下方试试</p>
-      <div class="chip-row" id="chip-row"></div>
+      <p class="mic-caption" id="mic-caption">开口说话即可，不需要点按钮</p>
+      <div class="live-tools" id="live-tools" hidden>
+        <button class="tool-pill" id="btn-ask-hint" type="button">不知道怎么说？请小助手提示</button>
+      </div>
+      <div class="hints-box" id="hints-box" hidden>
+        <p class="hints-title">开口参考（照着读出来就行，点不了过关）</p>
+        <div class="hints-list" id="hints-list"></div>
+      </div>
     </div>
 
     <div class="win-actions" id="win-actions" hidden>
@@ -245,21 +273,17 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
       <button class="pill-btn" id="close-settings" type="button">关闭</button>
     </div>
     <div class="provider-list" role="radiogroup" aria-label="选择语音引擎">
-      <button class="provider" data-provider="demo" type="button" aria-pressed="true">
-        <span class="provider-title">免 Key 演示模式 <span class="tag free">离线试玩</span></span>
-        <span class="provider-sub">不填地址直接点玩全部动画和整句提示。</span>
-      </button>
-      <button class="provider" data-provider="qwen" type="button" aria-pressed="false">
+      <button class="provider" data-provider="qwen" type="button" aria-pressed="true">
         <span class="provider-title">阿里云千问 Omni Realtime <span class="tag six">实时真语音</span></span>
-        <span class="provider-sub">qwen3.8-omni-flash-realtime，通过你的阿里云 FC 转发建连。</span>
+        <span class="provider-sub">qwen3.8-omni-flash-realtime，开口自由对话，不需要点按钮过关。</span>
       </button>
     </div>
-    <div class="key-box" id="key-box" hidden>
+    <div class="key-box" id="key-box">
       <label for="relay-url-input">阿里云 FC 触发器地址</label>
       <input id="relay-url-input" type="url" placeholder="https://xxxx.cn-beijing.fcapp.run" autocomplete="off">
       <label for="relay-pass-input">访问口令（你在 FC 里设的 PASSCODE）</label>
       <input id="relay-pass-input" type="password" placeholder="防陌生人调用的自设口令" autocomplete="off">
-      <button class="btn-primary" id="save-settings" type="button">保存并启用千问实时语音</button>
+      <button class="btn-primary" id="save-settings" type="button">保存并开启千问真语音</button>
       <p class="key-hint" id="key-hint">仅保存在当前手机浏览器本地；API Key 留在你自己的 FC 环境变量里，不会进网页。</p>
     </div>
   </div>

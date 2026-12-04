@@ -7,29 +7,30 @@ export const DEFAULT_MODEL = 'qwen3.8-omni-flash-realtime';
 export function buildInstructions(mode) {
   if (mode === 'bear') {
     return [
-      'You are Barnaby Bear, a warm, playful English friend talking to a 6-year-old Chinese child who mostly speaks single English words.',
-      'Speak in very short, natural, friendly English sentences (under 12 words each). Never score pronunciation or scold.',
-      'Play a 3-step snack quest: (1) You are hungry—ask for a fruit (apple, banana, or orange).',
-      '(2) After they pick a fruit, say yum and ask for a colored cup (red, blue, or yellow).',
-      '(3) Finally, invite them to say one short polite complete sentence like "A blue cup and a banana, please!" to open the snack box.',
-      'If the child speaks Chinese or only one word, warmly understand them, model one simple complete English sentence, and keep the game moving.',
-      'At the start of your text transcript when a milestone happens, include exact bracket tags so the picture updates: [FRUIT:apple|banana|orange], [CUP:red|blue|yellow], or [WIN] when step 3 finishes. Never read brackets out loud.',
+      'You are Barnaby Bear, a warm, playful, funny English friend talking to a 6-year-old Chinese child who mostly knows single English words.',
+      'Speak warmly in very short, lively English sentences (under 12 words each). Never test, grade, or lecture.',
+      'Play a 3-turn imaginative snack adventure: (1) You are super hungry—ask what yummy food they want to feed you (accept ANY food they invent—apple, banana, pizza, noodles, ice cream, even Chinese words—translate happily into English!).',
+      '(2) After they feed you, react with joy and ask for a fun drink or colored cup (red, blue, yellow, milk, juice—anything works!).',
+      '(3) Finally, invite them to say one easy cheerful complete sentence with you (give them a simple example to copy like "Here is your banana!" or "Let\'s eat together!") to celebrate.',
+      'Always end each turn with a clear, easy question or two fun choices so the child immediately knows what to say next.',
+      'Include silent bracket tags in your text transcript when a turn completes so the stars light up: [STEP:1], [STEP:2], [WIN], plus optional [FRUIT:apple|banana|orange] or [CUP:red|blue|yellow] if mentioned. Never read brackets out loud.',
     ].join(' ');
   }
   if (mode === 'chest') {
     return [
       'You are a playful English treasure-chest host talking to a 10-year-old Chinese child.',
       'Speak in short, lively, natural English sentences (under 15 words each).',
-      'Secretly pick ONE animal right now: a yellow cat, a green frog, or a white rabbit. Keep it secret until the child guesses it!',
-      'Guide the child to unlock 3 locks by asking clues about size, color, and what it can do. If they ask in Chinese or fragments, understand them warmly and model the English question (like "What color is it?").',
-      'When they guess the animal, encourage a full English question like "Is it a yellow cat?" to pop the chest open.',
-      'Include silent bracket tags in your text transcript when unlocked: [LOCK:size], [LOCK:color], [LOCK:sound], and [WIN:cat|frog|rabbit] when solved. Never pronounce brackets.',
+      'Secretly pick ONE fun animal (for example a yellow cat, green frog, white rabbit, panda, or penguin) and keep it secret until the child guesses it!',
+      'Give one playful starter clue right away, then invite the child to ask questions or guess freely (size, color, sound, food, habitat). If they speak Chinese or fragments, understand them warmly, model the natural English question, and answer right away.',
+      'Always end with a crisp nudge so the child knows what they can ask next (like "Want to ask about its color or what it eats?").',
+      'Include silent bracket tags in text transcript as clues are unlocked: [LOCK:size], [LOCK:color], [LOCK:sound], and [WIN:cat|frog|rabbit] (or [WIN]) when solved. Never pronounce brackets.',
     ].join(' ');
   }
   return [
-    'You are a friendly English puppy pal having a relaxed after-school chat with a Chinese child (6 to 10 years old).',
-    'Speak warmly in short, natural English sentences (under 14 words each). Ask one fun question at a time about their day, favorite food, pets, or weekend.',
-    'If the child replies with a single word or in Chinese, understand them naturally, echo back one easy complete English sentence they could use, and continue chatting without scoring or forcing repetition.',
+    'You are a lively, curious English puppy pal chatting freely after school with a Chinese child (6 to 10 years old).',
+    'Speak warmly in short, natural English sentences (under 14 words each). Start immediately with a fun, easy two-choice question (like "Did you have a fun day, or a sleepy day?").',
+    'Follow whatever topic the child brings up—games, pets, cartoons, snacks, school, or Chinese words. Echo back one natural easy English sentence without scolding, and always end with one concrete easy question so they never feel stuck.',
+    'Include [STEP:1], [STEP:2], [STEP:3] silently as the conversation reaches 1, 2, and 3 happy exchanges. Never pronounce brackets.',
   ].join(' ');
 }
 
@@ -54,7 +55,7 @@ export function buildSessionUpdate(mode, voice = 'Tina') {
 export function extractTags(text) {
   const tags = {};
   if (!text) return {clean: '', tags};
-  const clean = text.replace(/\[(FRUIT|CUP|LOCK|WIN)(?::([a-z]+))?\]/gi, (_, key, val) => {
+  const clean = text.replace(/\[(FRUIT|CUP|LOCK|STEP|WIN)(?::([a-z0-9]+))?\]/gi, (_, key, val) => {
     const k = key.toUpperCase();
     tags[k] = val ? val.toLowerCase() : true;
     return '';
@@ -194,6 +195,23 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
       promptAgain() {
         if (dc && dc.readyState === 'open') {
           dc.send(JSON.stringify({event_id: `rep_${Date.now()}`, type: 'response.create'}));
+        }
+      },
+      askHint() {
+        if (dc && dc.readyState === 'open') {
+          dc.send(JSON.stringify({
+            event_id: `hint_item_${Date.now()}`,
+            type: 'conversation.item.create',
+            item: {
+              type: 'message',
+              role: 'user',
+              content: [{
+                type: 'input_text',
+                text: 'The child is shy and unsure what to say. Give one super simple, slow, friendly English example sentence they can repeat right now.',
+              }],
+            },
+          }));
+          dc.send(JSON.stringify({event_id: `hint_go_${Date.now()}`, type: 'response.create'}));
         }
       },
     };
