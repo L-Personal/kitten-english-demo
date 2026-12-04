@@ -1,26 +1,22 @@
 import {CHAT_TOPICS, applyTurn, createSession, getChoices} from './scenes.mjs';
 
 const dom = Object.fromEntries([
-  'mode-badge', 'open-settings', 'close-settings', 'settings-modal', 'key-box', 'api-key-input', 'key-status',
+  'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
-  'btn-home', 'btn-sound', 'stars', 'orb-ring', 'orb-art', 'phase-pill', 'phase-text',
-  'ai-en', 'ai-zh', 'btn-replay', 'coach-box', 'target-full', 'hint-sub',
-  'topic-bar', 'input-zone', 'btn-mic', 'mic-label', 'wave-bars', 'sim-grid',
+  'btn-home', 'stars', 'orb-ring', 'orb-art', 'prompt-card', 'prompt-en', 'prompt-zh',
+  'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'chip-row',
   'win-actions', 'btn-again', 'btn-to-chat', 'audio',
 ].map(id => [id, document.getElementById(id)]));
 
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
-let soundOn = true;
 let state = null;
 let riddleCounter = 0;
 let audioCtx = null;
 let recording = false;
-let waveTimer = null;
 let micStream = null;
-let micAnalyser = null;
 
 function ensureCtx() {
-  if (!soundOn || !AudioCtx) return null;
+  if (!AudioCtx) return null;
   if (!audioCtx) audioCtx = new AudioCtx();
   if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
@@ -47,7 +43,6 @@ function playTone(notes) {
 }
 
 function playSfx(kind) {
-  if (!soundOn) return;
   if (kind === 'win') {
     playTone([[523.25, 0, 0.16, 0.14], [659.25, 0.11, 0.16, 0.14], [783.99, 0.22, 0.18, 0.14], [1046.5, 0.34, 0.42, 0.16]]);
   } else if (kind === 'unlock') {
@@ -58,33 +53,25 @@ function playSfx(kind) {
 }
 
 function playHumanClip(clipName) {
-  if (!soundOn || !clipName) return;
+  if (!clipName) return;
   const audio = dom.audio;
   audio.pause();
   audio.src = new URL(`./audio/${clipName}.mp3`, import.meta.url).href;
-  setPhase('speaking', '正在播放真人英语示范…');
+  dom['orb-ring'].dataset.phase = 'speaking';
   const done = () => {
     if (!state) return;
-    if (state.mood === 'win') setPhase('win', '太棒啦！这一关通过了！');
-    else setPhase('listening', '轮到你开口说啦');
+    dom['orb-ring'].dataset.phase = state.mood === 'win' ? 'win' : 'listening';
   };
   audio.onended = done;
   audio.onerror = done;
   audio.play().catch(done);
 }
 
-function setPhase(phase, text) {
-  dom['orb-ring'].dataset.phase = phase;
-  dom['phase-pill'].dataset.phase = phase;
-  dom['phase-text'].textContent = text;
-}
-
-// ---- Dynamic hand-crafted SVGs for each mode -----------------------------
 function renderBearSvg(s) {
   const win = s.mood === 'win';
   const mouth = win
-    ? '<path d="M68 95q10 10 20 0" fill="#d9483b" stroke="#3a2314" stroke-width="2.6" stroke-linecap="round"/>'
-    : '<path d="M71 96q7 5 14 0" fill="none" stroke="#3a2314" stroke-width="2.8" stroke-linecap="round"/>';
+    ? '<path d="M68 93q10 10 20 0" fill="#d9483b" stroke="#3a2314" stroke-width="2.6" stroke-linecap="round"/>'
+    : '<path d="M71 94q7 5 14 0" fill="none" stroke="#3a2314" stroke-width="2.8" stroke-linecap="round"/>';
   let fruitSvg = '';
   if (s.fruit) {
     if (s.fruit.id === 'apple') {
@@ -135,7 +122,7 @@ function renderChestSvg(s) {
     const r = s.riddle;
     let pet = '';
     if (r.id === 'cat') {
-      pet = `<g class="anim-pop"><polygon points="56,42 64,62 48,60" fill="${r.colorHex}"/><polygon points="100,42 92,62 108,60" fill="${r.colorHex}"/><circle cx="78" cy="68" r="22" fill="${r.colorHex}" stroke="#7a5315" stroke-width="2"/><circle cx="70" cy="65" r="3" fill="#231811"/><circle cx="86" cy="65" r="3" fill="#231811"/><path d="M74 74q4 4 8 0" fill="none" stroke="#231811" stroke-width="2" stroke-linecap="round"/></g>`;
+      pet = `<g class="anim-pop"><polygon points="58,38 68,54 53,58" fill="${r.colorHex}" stroke="#7a5315" stroke-width="2" stroke-linejoin="round"/><polygon points="98,38 88,54 103,58" fill="${r.colorHex}" stroke="#7a5315" stroke-width="2" stroke-linejoin="round"/><circle cx="78" cy="68" r="22" fill="${r.colorHex}" stroke="#7a5315" stroke-width="2"/><circle cx="70" cy="65" r="3" fill="#231811"/><circle cx="86" cy="65" r="3" fill="#231811"/><ellipse cx="78" cy="70" rx="2.4" ry="1.8" fill="#d9756c"/><path d="M73 74q2.5 3 5 0q2.5 3 5 0" fill="none" stroke="#231811" stroke-width="1.8" stroke-linecap="round"/><path d="M52 68h9M53 73h8M95 68h9M95 73h8" stroke="#7a5315" stroke-width="1.6" stroke-linecap="round"/></g>`;
     } else if (r.id === 'frog') {
       pet = `<g class="anim-pop"><circle cx="64" cy="52" r="9" fill="${r.colorHex}" stroke="#235c2c" stroke-width="2"/><circle cx="92" cy="52" r="9" fill="${r.colorHex}" stroke="#235c2c" stroke-width="2"/><circle cx="64" cy="52" r="3.5" fill="#111"/><circle cx="92" cy="52" r="3.5" fill="#111"/><ellipse cx="78" cy="70" rx="24" ry="18" fill="${r.colorHex}" stroke="#235c2c" stroke-width="2"/><path d="M68 74q10 7 20 0" fill="none" stroke="#1f352d" stroke-width="2.4" stroke-linecap="round"/></g>`;
     } else {
@@ -160,21 +147,22 @@ function renderChestSvg(s) {
   </svg>`;
 }
 
-function renderChatSvg(s) {
-  const accents = {today: '#1a5c4b', food: '#d47d1e', animal: '#2c6687', weekend: '#5d4b8a'};
-  const fill = accents[s.topic?.id] || '#1a5c4b';
+function renderChatSvg() {
   return `<svg viewBox="0 0 156 156" class="anim-float">
-    <circle cx="78" cy="78" r="52" fill="${fill}"/>
-    <circle cx="60" cy="70" r="6" fill="#fff"/><circle cx="96" cy="70" r="6" fill="#fff"/>
-    <circle cx="58" cy="68" r="2" fill="#1a5c4b"/><circle cx="94" cy="68" r="2" fill="#1a5c4b"/>
-    <path d="M58 92q20 15 40 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="46" cy="84" r="6" fill="#ffffff33"/><circle cx="110" cy="84" r="6" fill="#ffffff33"/>
+    <ellipse cx="42" cy="84" rx="16" ry="30" fill="#c98d4b" stroke="#5c3614" stroke-width="2.5" transform="rotate(14 42 84)"/>
+    <ellipse cx="114" cy="84" rx="16" ry="30" fill="#c98d4b" stroke="#5c3614" stroke-width="2.5" transform="rotate(-14 114 84)"/>
+    <circle cx="78" cy="80" r="44" fill="#f2c98a" stroke="#5c3614" stroke-width="2.5"/>
+    <ellipse cx="78" cy="96" rx="20" ry="15" fill="#fff3de"/>
+    <circle cx="62" cy="74" r="5" fill="#231811"/><circle cx="94" cy="74" r="5" fill="#231811"/>
+    <circle cx="60.5" cy="72.5" r="1.7" fill="#fff"/><circle cx="92.5" cy="72.5" r="1.7" fill="#fff"/>
+    <circle cx="50" cy="88" r="6" fill="#e8928288"/><circle cx="106" cy="88" r="6" fill="#e8928288"/>
+    <ellipse cx="78" cy="89" rx="6.5" ry="4.5" fill="#3a2314"/>
+    <path d="M68 100q10 8 20 0" fill="none" stroke="#3a2314" stroke-width="3" stroke-linecap="round"/>
   </svg>`;
 }
 
 function render() {
   if (!state) return;
-  // Stars
   const slots = dom.stars.querySelectorAll('.star-slot');
   slots.forEach((el, idx) => {
     const lit = state.mode === 'chest'
@@ -183,20 +171,15 @@ function render() {
     el.classList.toggle('lit', lit);
   });
 
-  // Dynamic SVG art
   dom['orb-art'].innerHTML = state.mode === 'bear'
     ? renderBearSvg(state)
     : state.mode === 'chest'
       ? renderChestSvg(state)
-      : renderChatSvg(state);
+      : renderChatSvg();
 
-  // Text + full sentence coach
-  dom['ai-en'].textContent = state.aiEn;
-  dom['ai-zh'].textContent = state.aiZh;
-  dom['target-full'].textContent = state.targetFull;
-  dom['hint-sub'].textContent = state.hintSub;
+  dom['prompt-en'].textContent = state.promptEn;
+  dom['prompt-zh'].textContent = state.subZh;
 
-  // Topic pills for free chat
   if (state.mode === 'chat') {
     dom['topic-bar'].hidden = false;
     dom['topic-bar'].innerHTML = '';
@@ -217,33 +200,28 @@ function render() {
     dom['topic-bar'].hidden = true;
   }
 
-  // Choices vs win actions
   const won = state.mood === 'win';
   dom['input-zone'].hidden = won;
   dom['win-actions'].hidden = !won;
+  dom['prompt-card'].dataset.highlight = String(!won);
 
   if (!won) {
     const choices = getChoices(state);
-    dom['sim-grid'].innerHTML = '';
+    dom['chip-row'].style.gridTemplateColumns = `repeat(${choices.length}, 1fr)`;
+    dom['chip-row'].innerHTML = '';
     for (const c of choices) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'sim-btn';
+      btn.className = `chip-btn ${c.style === 'full' ? 'full' : ''}`;
       btn.dataset.choiceId = c.id;
-      const textSpan = document.createElement('span');
-      textSpan.className = 'sim-text';
-      textSpan.textContent = c.text;
-      const chipSpan = document.createElement('span');
-      chipSpan.className = `sim-chip ${c.style}`;
-      chipSpan.textContent = c.tag;
-      btn.append(textSpan, chipSpan);
+      btn.textContent = c.label;
       btn.onclick = () => commitChoice(c);
-      dom['sim-grid'].appendChild(btn);
+      dom['chip-row'].appendChild(btn);
     }
-    setPhase('listening', state.mode === 'chat' ? '随时开口，聊什么都能接' : '轮到你开口说啦');
+    dom['orb-ring'].dataset.phase = 'listening';
   } else {
-    dom['btn-again'].textContent = state.mode === 'chest' ? '换新谜底再玩' : '换水果颜色再玩';
-    setPhase('win', '太棒啦！这一关通过了！');
+    dom['btn-again'].textContent = state.mode === 'chest' ? '换新谜底' : '换组合再玩';
+    dom['orb-ring'].dataset.phase = 'win';
   }
 }
 
@@ -253,31 +231,19 @@ function commitChoice(choice) {
   state = applyTurn(state, choice);
   render();
   if (state.sfx) playSfx(state.sfx);
-  if (state.clip) {
-    setTimeout(() => playHumanClip(state.clip), state.sfx === 'win' ? 420 : 180);
+  const clip = state.clip;
+  if (clip) {
+    setTimeout(() => { if (state) playHumanClip(clip); }, state.sfx === 'win' ? 420 : 180);
   }
-}
-
-// ---- Optional live mic visualizer / simulated hold-to-speak ---------------
-function animateBars(level) {
-  const bars = dom['wave-bars'].querySelectorAll('i');
-  bars.forEach((b, i) => {
-    const h = Math.max(5, Math.min(18, Math.round(5 + level * (10 + (i % 2) * 5) + Math.random() * 4)));
-    b.style.height = `${h}px`;
-  });
 }
 
 function stopMicSim() {
   recording = false;
-  clearInterval(waveTimer);
-  waveTimer = null;
   dom['btn-mic'].dataset.active = 'false';
-  dom['mic-label'].textContent = '按住开口说话（演示直接触发）';
-  dom['wave-bars'].querySelectorAll('i').forEach(b => { b.style.height = '6px'; });
+  dom['mic-caption'].textContent = '按住说话 · 或直接点下方试试';
   if (micStream) {
     for (const t of micStream.getTracks()) t.stop();
     micStream = null;
-    micAnalyser = null;
   }
 }
 
@@ -286,40 +252,21 @@ async function startMicSim() {
   recording = true;
   dom.audio.pause();
   dom['btn-mic'].dataset.active = 'true';
-  dom['mic-label'].textContent = '正在听你说… 松手继续';
-  setPhase('recording', '正在收音，说完松手就行…');
+  dom['mic-caption'].textContent = '正在听… 说完松手';
+  dom['orb-ring'].dataset.phase = 'recording';
   ensureCtx();
-  // Try reading real mic volume for lively wave animation; gracefully fall back if blocked
-  if (navigator.mediaDevices?.getUserMedia && audioCtx) {
+  if (navigator.mediaDevices?.getUserMedia) {
     try {
       micStream = await navigator.mediaDevices.getUserMedia({audio: true, video: false});
-      if (!recording) { stopMicSim(); return; }
-      const src = audioCtx.createMediaStreamSource(micStream);
-      micAnalyser = audioCtx.createAnalyser();
-      micAnalyser.fftSize = 256;
-      src.connect(micAnalyser);
-    } catch {
-      micAnalyser = null;
-    }
+      if (!recording) stopMicSim();
+    } catch {}
   }
-  const buf = new Uint8Array(128);
-  waveTimer = setInterval(() => {
-    let lv = 0.45;
-    if (micAnalyser) {
-      micAnalyser.getByteTimeDomainData(buf);
-      let sum = 0;
-      for (const v of buf) sum += Math.abs(v - 128);
-      lv = Math.min(1, sum / buf.length / 26);
-    }
-    animateBars(lv);
-  }, 90);
 }
 
 function finishMicSim() {
   if (!recording || !state) return;
   stopMicSim();
   const choices = getChoices(state);
-  // Pick the full-sentence progression choice so speaking naturally advances the quest
   const pick = choices.find(c => c.style === 'full') || choices[0];
   if (pick) commitChoice(pick);
 }
@@ -341,46 +288,29 @@ function goHome() {
   dom['view-home'].hidden = false;
 }
 
-// ---- Wire controls -------------------------------------------------------
 dom['start-bear'].onclick = () => openMode('bear');
 dom['start-chest'].onclick = () => openMode('chest');
 dom['start-chat'].onclick = () => openMode('chat');
 dom['btn-home'].onclick = goHome;
-dom['btn-sound'].onclick = () => {
-  soundOn = !soundOn;
-  dom['btn-sound'].setAttribute('aria-pressed', String(soundOn));
-  dom['btn-sound'].textContent = soundOn ? '原声 开' : '原声 关';
-  if (!soundOn) dom.audio.pause();
-};
-dom['btn-replay'].onclick = () => {
-  if (!state) return;
-  if (state.clip) playHumanClip(state.clip);
+dom['orb-ring'].onclick = () => {
+  if (state?.clip) playHumanClip(state.clip);
   else playSfx('ping');
 };
 dom['btn-mic'].addEventListener('pointerdown', e => { e.preventDefault(); void startMicSim(); });
 dom['btn-mic'].addEventListener('pointerup', finishMicSim);
 dom['btn-mic'].addEventListener('pointercancel', stopMicSim);
-dom['btn-mic'].addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); finishMicSim(); }
-});
 dom['btn-again'].onclick = () => { if (state) openMode(state.mode); };
 dom['btn-to-chat'].onclick = () => openMode('chat');
 
-// Settings modal (previewing upcoming live model choice)
-const PROVIDER_LABELS = {
-  demo: '免 Key 动态演示',
-  qwen: '待接入 · 千问 Realtime',
-  gemini: '待接入 · Gemini Live',
-  doubao: '待接入 · 豆包 Realtime',
-};
-dom['open-settings'].onclick = () => { dom['settings-modal'].hidden = false; };
+const openModal = () => { dom['settings-modal'].hidden = false; };
+dom['open-settings-home'].onclick = openModal;
+dom['open-settings-stage'].onclick = openModal;
 dom['close-settings'].onclick = () => { dom['settings-modal'].hidden = true; };
 dom['settings-modal'].onclick = e => { if (e.target === dom['settings-modal']) dom['settings-modal'].hidden = true; };
 document.querySelectorAll('.provider').forEach(btn => {
   btn.onclick = () => {
     const id = btn.dataset.provider;
     document.querySelectorAll('.provider').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    dom['mode-badge'].textContent = PROVIDER_LABELS[id] || PROVIDER_LABELS.demo;
     dom['key-box'].hidden = id === 'demo';
   };
 });
