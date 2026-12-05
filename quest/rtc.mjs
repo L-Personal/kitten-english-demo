@@ -42,14 +42,41 @@ export function buildSessionUpdate(mode, voice = 'Tina') {
       modalities: ['text', 'audio'],
       voice,
       instructions: buildInstructions(mode),
+      input_audio_transcription: {model: 'qwen3-asr-flash-realtime'},
       turn_detection: {
         type: 'server_vad',
         threshold: 0.5,
-        prefix_padding_ms: 300,
-        silence_duration_ms: 750,
+        prefix_padding_ms: 400,
+        silence_duration_ms: 800,
       },
     },
   };
+}
+
+export function buildGreetingEvents(mode) {
+  const now = Date.now();
+  return [
+    {
+      event_id: `greet_item_${now}`,
+      type: 'conversation.item.create',
+      item: {
+        type: 'message',
+        role: 'user',
+        content: [{
+          type: 'input_text',
+          text: 'Hi! Please greet me warmly in one short cheerful English sentence and ask your first easy question.',
+        }],
+      },
+    },
+    {
+      event_id: `greet_go_${now}`,
+      type: 'response.create',
+      response: {
+        modalities: ['text', 'audio'],
+        instructions: buildInstructions(mode),
+      },
+    },
+  ];
 }
 
 export function extractTags(text) {
@@ -102,11 +129,12 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
     if (closed) { close(); return {close}; }
 
     const micTrack = stream.getAudioTracks()[0];
-    // Hold upstream audio muted until session.created arrives per Bailian docs
+    // Gate upstream audio with replaceTrack(null) until session.created arrives per Bailian docs
     micTrack.enabled = false;
 
     pc = new RTCPeerConnection({iceServers: []});
-    pc.addTrack(micTrack, stream);
+    const audioSender = pc.addTrack(micTrack, stream);
+    await audioSender.replaceTrack(null);
 
     pc.ontrack = ev => {
       if (closed || !audioEl) return;
@@ -114,6 +142,7 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
       audioEl.play().catch(() => {});
     };
 
+    let greeted = false;
     const handleChannel = channel => {
       dc = channel;
       channel.onmessage = ({data}) => {
@@ -122,13 +151,15 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
         try { evt = JSON.parse(data); } catch { return; }
         if (evt.type === 'session.created') {
           micTrack.enabled = true;
+          audioSender.replaceTrack(micTrack).catch(() => {});
           channel.send(JSON.stringify(buildSessionUpdate(mode)));
-          setTimeout(() => {
-            if (!closed && channel.readyState === 'open') {
-              channel.send(JSON.stringify({event_id: `go_${Date.now()}`, type: 'response.create'}));
-            }
-          }, 120);
-          onPhase?.('listening', '已接通，直接开口聊');
+          onPhase?.('connecting', '正在唤醒伙伴…');
+        } else if (evt.type === 'session.updated' && !greeted) {
+          greeted = true;
+          for (const msg of buildGreetingEvents(mode)) {
+            if (channel.readyState === 'open') channel.send(JSON.stringify(msg));
+          }
+          onPhase?.('speaking', '伙伴正在打招呼…');
         } else if (evt.type === 'input_audio_buffer.speech_started') {
           onPhase?.('recording', '正在听你说…');
         } else if (evt.type === 'input_audio_buffer.speech_stopped') {
@@ -207,7 +238,11 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
       },
       promptAgain() {
         if (dc && dc.readyState === 'open') {
-          dc.send(JSON.stringify({event_id: `rep_${Date.now()}`, type: 'response.create'}));
+          dc.send(JSON.stringify({
+            event_id: `rep_${Date.now()}`,
+            type: 'response.create',
+            response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
+          }));
         }
       },
       askHint() {
@@ -224,7 +259,11 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
               }],
             },
           }));
-          dc.send(JSON.stringify({event_id: `hint_go_${Date.now()}`, type: 'response.create'}));
+          dc.send(JSON.stringify({
+            event_id: `hint_go_${Date.now()}`,
+            type: 'response.create',
+            response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
+          }));
         }
       },
     };

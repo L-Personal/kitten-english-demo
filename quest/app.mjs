@@ -324,6 +324,7 @@ async function startLive(mode) {
       },
       onEvent(ev) {
         if (!state || ev.type !== 'transcript') return;
+        dom['live-error'].hidden = true;
         if (ev.text) {
           state.promptEn = ev.text;
           dom['prompt-en'].textContent = ev.text;
