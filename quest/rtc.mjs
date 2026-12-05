@@ -46,9 +46,9 @@ export function buildSessionUpdate(instructions, voice = 'Tina') {
       input_audio_transcription: {model: 'qwen3-asr-flash-realtime'},
       turn_detection: {
         type: 'server_vad',
-        threshold: 0.75,
-        prefix_padding_ms: 400,
-        silence_duration_ms: 1100,
+        threshold: 0.5,
+        prefix_padding_ms: 500,
+        silence_duration_ms: 3000,
       },
     },
   };
@@ -116,6 +116,7 @@ export function createRtcEventController({
   let activeResponseId = null;
   let transcriptBuf = '';
   let lastTranscript = '';
+  let userSpokeInTurn = false;
   let readyTimer = null;
 
   const clearTimer = () => {
@@ -136,6 +137,7 @@ export function createRtcEventController({
     clearTimer();
     aiBusy = true;
     micRequested = false;
+    userSpokeInTurn = false;
     applyMic();
     onPhase?.('speaking', phaseText);
   };
@@ -182,7 +184,8 @@ export function createRtcEventController({
 
     if (type === 'input_audio_buffer.speech_started') {
       if (!micRequested || aiBusy) return;
-      onPhase?.('recording', '正在听你说…');
+      userSpokeInTurn = true;
+      onPhase?.('recording', '正在听你说… 想好了再说，说完点红键或停3秒');
       return;
     }
 
@@ -261,16 +264,30 @@ export function createRtcEventController({
     toggleMic() {
       if (!greeted) return false;
       if (micRequested) {
+        const hadSpeech = userSpokeInTurn;
         micRequested = false;
+        userSpokeInTurn = false;
         applyMic();
-        onPhase?.('listening', '点下方麦克风说话');
+        if (hadSpeech) {
+          // User tapped red button right after finishing -> submit immediately without waiting full 3s
+          lockMicForAi('正在想怎么回复…');
+          sendJson({event_id: `commit_${Date.now()}`, type: 'input_audio_buffer.commit'});
+          sendJson({
+            event_id: `manual_go_${Date.now()}`,
+            type: 'response.create',
+            response: {modalities: ['text', 'audio'], instructions: currentInstructions},
+          });
+        } else {
+          onPhase?.('listening', '点下方麦克风说话');
+        }
         return false;
       }
       clearTimer();
       aiBusy = false;
       micRequested = true;
+      userSpokeInTurn = false;
       const open = applyMic();
-      if (open) onPhase?.('recording', '正在听你说… 说完停一下或再点结束');
+      if (open) onPhase?.('recording', '慢慢想，正在听… 说完可点红键或停3秒');
       return open;
     },
     isMicOpen: () => Boolean(!aiBusy && micRequested && greeted),
