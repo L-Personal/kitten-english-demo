@@ -171,12 +171,25 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
 
     const headers = {'Content-Type': 'application/sdp'};
     if (passcode) headers['x-quest-pass'] = passcode;
-    const endpoint = `${url}${url.includes('?') ? '&' : '?'}model=${encodeURIComponent(model)}`;
+    const directEndpoint = `${url}${url.includes('?') ? '&' : '?'}model=${encodeURIComponent(model)}`;
     let resp;
     try {
-      resp = await fetch(endpoint, {method: 'POST', headers, body: localSdp});
+      // Prefer same-origin Cloudflare Pages Function (/api/rtc) to avoid CORS/OPTIONS preflight
+      const proxyUrl = `/api/rtc?model=${encodeURIComponent(model)}`;
+      resp = await fetch(proxyUrl, {
+        method: 'POST',
+        headers: {...headers, 'x-quest-relay': url},
+        body: localSdp,
+      });
+      if (resp.status === 404 || resp.status === 405) {
+        resp = await fetch(directEndpoint, {method: 'POST', headers, body: localSdp});
+      }
     } catch {
-      throw new Error(`连不上 FC（请检查 FC 地址，并确认 FC 代码里允许来源已改成 ${location.origin}）`);
+      try {
+        resp = await fetch(directEndpoint, {method: 'POST', headers, body: localSdp});
+      } catch {
+        throw new Error(`连不上 FC（请检查 FC 地址：${url}）`);
+      }
     }
     if (resp.status === 401) throw new Error('访问口令（PASSCODE）不对，请在模型设置里核对');
     if (!resp.ok) {
