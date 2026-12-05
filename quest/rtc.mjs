@@ -313,38 +313,6 @@ export function createRtcEventController({
   };
 }
 
-function attachRemoteAudioMonitor(remoteStream) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx || !remoteStream) return {isActive: () => false, stop: () => {}};
-  try {
-    const ctx = new AudioCtx();
-    const src = ctx.createMediaStreamSource(remoteStream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 512;
-    src.connect(analyser);
-    const buf = new Float32Array(analyser.fftSize);
-    let lastSoundAt = Date.now();
-    const timer = setInterval(() => {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      analyser.getFloatTimeDomainData(buf);
-      let sum = 0;
-      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-      const rms = Math.sqrt(sum / buf.length);
-      if (rms > 0.012) lastSoundAt = Date.now();
-    }, 100);
-    return {
-      isActive: () => (Date.now() - lastSoundAt) < 650,
-      stop() {
-        clearInterval(timer);
-        try { src.disconnect(); } catch {}
-        try { ctx.close(); } catch {}
-      },
-    };
-  } catch {
-    return {isActive: () => false, stop: () => {}};
-  }
-}
-
 export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError, onMicChange}) {
   const url = String(relayUrl || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url)) throw new Error('请先在模型设置里填写正确的 FC 转发地址');
@@ -354,12 +322,10 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
   let stream = null;
   let closed = false;
   let ctrl = null;
-  let remoteMonitor = {isActive: () => false, stop: () => {}};
 
   const close = () => {
     if (closed) return;
     closed = true;
-    try { remoteMonitor.stop(); } catch {}
     try { ctrl?.dispose(); } catch {}
     try { dc?.close(); } catch {}
     try { pc?.close(); } catch {}
@@ -382,7 +348,7 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
     if (closed) { close(); return {close}; }
 
     const micTrack = stream.getAudioTracks()[0];
-    // Gate upstream audio until AI finishes speaking (prevents speaker-to-mic echo storms)
+    // Keep mic muted by default until user taps the mic button
     micTrack.enabled = false;
 
     pc = new RTCPeerConnection({iceServers: []});
@@ -395,13 +361,14 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
       const remoteStream = ev.streams[0] || new MediaStream([ev.track]);
       audioEl.srcObject = remoteStream;
       audioEl.play().catch(() => {});
-      remoteMonitor.stop();
-      remoteMonitor = attachRemoteAudioMonitor(remoteStream);
     };
 
+    let activeChannel = null;
     const sendJson = obj => {
-      if (!closed && dc && dc.readyState === 'open') {
-        dc.send(JSON.stringify(obj));
+      if (closed) return;
+      const ch = activeChannel && activeChannel.readyState === 'open' ? activeChannel : dc;
+      if (ch && ch.readyState === 'open') {
+        ch.send(JSON.stringify(obj));
       }
     };
 
@@ -420,22 +387,23 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
       onEvent,
       onError,
       onMicChange,
-      isRemoteAudioActive: () => remoteMonitor.isActive(),
     });
 
-    let boundChannel = null;
+    let gotSession = false;
     const attachChannel = channel => {
-      if (boundChannel && boundChannel.readyState === 'open') return;
-      boundChannel = channel;
-      dc = channel;
+      if (!dc) dc = channel;
       channel.onmessage = ({data}) => {
-        if (closed || channel !== boundChannel) return;
+        if (closed) return;
+        activeChannel = channel;
         let evt;
         try { evt = JSON.parse(data); } catch { return; }
-        if (evt.type === 'session.created' && !trackAttached) {
-          trackAttached = true;
-          // Attach track while muted (micTrack.enabled === false) so RTP negotiates without leaking echo
-          audioSender.replaceTrack(micTrack).catch(() => {});
+        if (evt.type === 'session.created') {
+          gotSession = true;
+          if (!trackAttached) {
+            trackAttached = true;
+            // Attach track while muted (micTrack.enabled === false) so RTP negotiates without leaking echo
+            audioSender.replaceTrack(micTrack).catch(() => {});
+          }
         }
         ctrl.handleEvent(evt);
       };
@@ -443,6 +411,13 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
 
     attachChannel(pc.createDataChannel('oai-events'));
     pc.ondatachannel = ev => attachChannel(ev.channel);
+
+    pc.onconnectionstatechange = () => {
+      if (closed || !pc) return;
+      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+        onError?.('语音通道断开，请点重新连接');
+      }
+    };
 
     onPhase?.('connecting', '正在连接千问实时语音…');
     const offer = await pc.createOffer({offerToReceiveAudio: true, offerToReceiveVideo: false});
@@ -486,9 +461,21 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
     const answerSdp = normalizeSdp(await resp.text());
     if (!answerSdp) throw new Error('转发服务返回的 SDP 为空');
     await pc.setRemoteDescription({type: 'answer', sdp: answerSdp});
+    onPhase?.('connecting', '已握手，等待千问语音通道…');
+
+    const readyGuard = setTimeout(() => {
+      if (!closed && !gotSession) {
+        onError?.('语音通道建立超时，请点「重新连接千问」重试');
+      }
+    }, 10000);
+    const origClose = close;
+    const closeAll = () => {
+      clearTimeout(readyGuard);
+      origClose();
+    };
 
     return {
-      close,
+      close: closeAll,
       toggleMic() { return ctrl ? ctrl.toggleMic() : false; },
       isMicOpen() { return ctrl ? ctrl.isMicOpen() : false; },
       promptAgain() { ctrl?.promptAgain(); },

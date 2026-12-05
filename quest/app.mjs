@@ -282,6 +282,10 @@ async function startLive(mode) {
         if (!state || mySeq !== connectSeq) return;
         dom['orb-ring'].dataset.phase = state.mood === 'win' ? 'win' : phase;
         dom['mic-caption'].textContent = text;
+        if (phase === 'listening' && state.promptEn === 'Connecting…') {
+          state.promptEn = 'Ready! Tap the mic to talk.';
+          dom['prompt-en'].textContent = state.promptEn;
+        }
       },
       onMicChange(open) {
         if (!state || mySeq !== connectSeq) return;
@@ -321,6 +325,7 @@ async function startLive(mode) {
     micOpen = false;
     dom['orb-ring'].dataset.phase = 'idle';
     dom['mic-caption'].textContent = '未连上千问';
+    state.promptEn = 'Not connected';
     dom['live-error-text'].textContent = `千问未连上：${err.message}`;
     dom['live-error'].hidden = false;
     render();
