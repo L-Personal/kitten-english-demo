@@ -93,6 +93,13 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .live-tools[hidden]{display:none}
 .tool-pill{min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:13px;font-weight:700}
 .tool-pill:active{border-color:var(--green);background:var(--green-soft)}
+.diff-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-bottom:14px;padding:4px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.diff-btn{min-height:36px;border-radius:10px;font-size:12.5px;font-weight:750;color:var(--muted);transition:background .15s,color .15s}
+.diff-btn[aria-pressed=true]{background:var(--green);color:#fff}
+.scaffold-line{font-size:13px;font-weight:750;padding:6px 12px;border-radius:12px;justify-self:center;max-width:100%;animation:popIn .25s ease both}
+.scaffold-line[hidden]{display:none}
+.scaffold-line.encourage{background:#fff4df;border:1.5px solid #e9c279;color:#8a4f0a}
+.scaffold-line.praise{background:#e3f5ec;border:1.5px solid #86c7aa;color:#145c44}
 .mic-caption{font-size:12.5px;font-weight:750;color:var(--muted)}
 .heard-line{font-size:12.5px;font-weight:700;color:#2b6a58;background:#e4f3ec;border-radius:10px;padding:4px 10px;justify-self:center;max-width:100%;overflow-wrap:anywhere}
 .heard-line[hidden]{display:none}
@@ -160,6 +167,12 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     </div>
 
     <h1 class="home-title" id="home-title">选一关玩</h1>
+
+    <div class="diff-bar" id="diff-bar" role="radiogroup" aria-label="选择语言难度">
+      <button class="diff-btn" data-diff="auto" type="button" aria-pressed="true">✨ 自动适配</button>
+      <button class="diff-btn" data-diff="easy" type="button" aria-pressed="false">🌱 6岁启蒙</button>
+      <button class="diff-btn" data-diff="medium" type="button" aria-pressed="false">⭐ 10岁进阶</button>
+    </div>
 
     <button class="setup-banner" id="setup-banner" type="button">
       <div>
@@ -245,6 +258,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 
       <div class="prompt-card" id="prompt-card" data-highlight="true">
         <p class="heard-line" id="heard-line" hidden></p>
+        <p class="scaffold-line" id="scaffold-line" hidden></p>
         <p class="prompt-en" id="prompt-en" lang="en"></p>
         <p class="prompt-zh" id="prompt-zh"></p>
       </div>

@@ -7,7 +7,7 @@ const dom = Object.fromEntries([
   'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
   'setup-banner', 'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
-  'btn-home', 'step-bar', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card', 'heard-line', 'prompt-en', 'prompt-zh',
+  'btn-home', 'step-bar', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card', 'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
   'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools', 'btn-ask-hint', 'btn-new-topic',
   'win-actions', 'btn-again', 'btn-to-chat', 'audio',
@@ -30,13 +30,23 @@ function loadConfig() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return {provider: 'qwen', relayUrl: parsed.relayUrl || '', passcode: parsed.passcode || ''};
+      return {
+        provider: 'qwen',
+        relayUrl: parsed.relayUrl || '',
+        passcode: parsed.passcode || '',
+        difficulty: parsed.difficulty || 'auto',
+      };
     }
   } catch {}
-  return {provider: 'qwen', relayUrl: '', passcode: ''};
+  return {provider: 'qwen', relayUrl: '', passcode: '', difficulty: 'auto'};
 }
 function saveConfig(next) {
-  cfg = {provider: 'qwen', relayUrl: next.relayUrl || '', passcode: next.passcode || ''};
+  cfg = {
+    provider: 'qwen',
+    relayUrl: next.relayUrl ?? cfg.relayUrl ?? '',
+    passcode: next.passcode ?? cfg.passcode ?? '',
+    difficulty: next.difficulty ?? cfg.difficulty ?? 'auto',
+  };
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
   syncSettingsUi();
 }
@@ -49,6 +59,9 @@ function syncSettingsUi() {
   dom['relay-pass-input'].value = cfg.passcode || '';
   dom['setup-banner'].hidden = hasRelay();
   dom['open-settings-home'].textContent = hasRelay() ? '已接千问 ⚙' : '接入千问';
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.diff === cfg.difficulty));
+  });
 }
 
 function ensureCtx() {
@@ -177,6 +190,15 @@ function handleDialogueProgress(speaker, text) {
     res.animation !== null
   );
   state = res.state;
+  if (res.scaffold) {
+    dom['scaffold-line'].className = 'scaffold-line encourage';
+    dom['scaffold-line'].textContent = `💬 试试说整句：${res.scaffold}`;
+    dom['scaffold-line'].hidden = false;
+  } else if (res.completeSentence) {
+    dom['scaffold-line'].className = 'scaffold-line praise';
+    dom['scaffold-line'].textContent = '🌟 说出完整句子了，真棒！';
+    dom['scaffold-line'].hidden = false;
+  }
   if (res.sfx) playSfx(res.sfx);
   if (res.promptChanged && liveSession) {
     liveSession.updateInstructions(buildDynamicInstructions(state));
@@ -213,6 +235,8 @@ async function startLive() {
   dom['live-tools'].hidden = true;
   dom['heard-line'].hidden = true;
   dom['heard-line'].textContent = '';
+  dom['scaffold-line'].hidden = true;
+  dom['scaffold-line'].textContent = '';
   dom['mic-caption'].textContent = '正在连接千问…';
   try {
     const session = await connectBailianRtc({
@@ -294,7 +318,7 @@ function openMode(mode) {
   dom.audio.muted = false;
   dom['view-home'].hidden = true;
   dom['view-stage'].hidden = false;
-  state = createQuestState(mode, {lastId: lastPicked[mode]});
+  state = createQuestState(mode, {lastId: lastPicked[mode], difficulty: cfg.difficulty});
   lastPicked[mode] = mode === 'bear' ? state.scenario.id : (mode === 'chest' ? state.animal.id : state.chatGame.id);
   dom['btn-new-topic'].textContent = mode === 'chest' ? '换只动物' : (mode === 'chat' ? '换个话题' : '换个剧本');
   promptText = '正在连接伙伴…';
@@ -364,5 +388,8 @@ dom['save-settings'].onclick = () => {
   if (target) openMode(target);
 };
 
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.onclick = () => saveConfig({difficulty: btn.dataset.diff});
+});
 syncSettingsUi();
 window.addEventListener('pagehide', () => { stopLive(); });
