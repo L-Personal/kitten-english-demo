@@ -9,7 +9,7 @@ const dom = Object.fromEntries([
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
   'btn-home', 'step-bar', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card', 'heard-line', 'prompt-en', 'prompt-zh',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
-  'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools', 'btn-ask-hint',
+  'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools', 'btn-ask-hint', 'btn-new-topic',
   'win-actions', 'btn-again', 'btn-to-chat', 'audio',
 ].map(id => [id, document.getElementById(id)]));
 
@@ -18,7 +18,7 @@ let state = null;
 let promptText = '';
 let currentPhase = 'listening';
 let pendingMode = null;
-let animalCounter = 0;
+const lastPicked = {bear: null, chest: null, chat: null};
 let audioCtx = null;
 let liveSession = null;
 let micOpen = false;
@@ -251,9 +251,6 @@ async function startLive() {
           promptText = ev.text;
           dom['prompt-en'].textContent = promptText;
         }
-        if (ev.done && ev.text) {
-          handleDialogueProgress('ai', ev.text);
-        }
       },
       onError(msg) {
         if (!state || mySeq !== connectSeq) return;
@@ -297,7 +294,9 @@ function openMode(mode) {
   dom.audio.muted = false;
   dom['view-home'].hidden = true;
   dom['view-stage'].hidden = false;
-  state = createQuestState(mode, mode === 'chest' ? {animalIndex: animalCounter++} : {});
+  state = createQuestState(mode, {lastId: lastPicked[mode]});
+  lastPicked[mode] = mode === 'bear' ? state.scenario.id : (mode === 'chest' ? state.animal.id : state.chatGame.id);
+  dom['btn-new-topic'].textContent = mode === 'chest' ? '换只动物' : (mode === 'chat' ? '换个话题' : '换个剧本');
   promptText = '正在连接伙伴…';
   currentPhase = 'connecting';
   render();
@@ -337,6 +336,9 @@ dom['btn-ask-hint'].onclick = () => {
     playSfx('ping');
     liveSession.askHint();
   }
+};
+dom['btn-new-topic'].onclick = () => {
+  if (state) openMode(state.mode);
 };
 dom['btn-again'].onclick = () => { if (state) openMode(state.mode); };
 dom['btn-to-chat'].onclick = () => openMode('chat');

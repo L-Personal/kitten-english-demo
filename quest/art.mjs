@@ -108,6 +108,24 @@ function renderMysteryAnimal(a) {
   if (a.id === 'penguin') {
     return `<g class="anim-bounce"><ellipse cx="78" cy="68" rx="21" ry="23" fill="#35485c" stroke="#1e2a36" stroke-width="2"/><ellipse cx="78" cy="73" rx="14" ry="16" fill="#fff"/><circle cx="70" cy="62" r="3" fill="#111"/><circle cx="86" cy="62" r="3" fill="#111"/><polygon points="73,67 83,67 78,74" fill="#f0821c"/></g>`;
   }
+  if (a.id === 'elephant') {
+    return `<g class="anim-bounce"><ellipse cx="50" cy="66" rx="14" ry="18" fill="${c}" stroke="#596878" stroke-width="2"/><ellipse cx="106" cy="66" rx="14" ry="18" fill="${c}" stroke="#596878" stroke-width="2"/><circle cx="78" cy="68" r="22" fill="${c}" stroke="#596878" stroke-width="2"/><circle cx="70" cy="64" r="3" fill="#111"/><circle cx="86" cy="64" r="3" fill="#111"/><path d="M75 72q3 15 11 12" fill="none" stroke="#6f7f90" stroke-width="6" stroke-linecap="round"/></g>`;
+  }
+  if (a.id === 'giraffe') {
+    return `<g class="anim-bounce"><line x1="69" y1="36" x2="67" y2="48" stroke="#8f5828" stroke-width="3"/><circle cx="69" cy="35" r="3.5" fill="#8f5828"/><line x1="87" y1="36" x2="89" y2="48" stroke="#8f5828" stroke-width="3"/><circle cx="87" cy="35" r="3.5" fill="#8f5828"/><ellipse cx="78" cy="66" rx="19" ry="22" fill="${c}" stroke="#8f5828" stroke-width="2"/><circle cx="67" cy="73" r="4" fill="#b8732a"/><circle cx="88" cy="56" r="3.5" fill="#b8732a"/><circle cx="70" cy="62" r="3" fill="#111"/><circle cx="86" cy="62" r="3" fill="#111"/></g>`;
+  }
+  if (a.id === 'lion') {
+    return `<g class="anim-bounce"><circle cx="78" cy="66" r="27" fill="#c76e1f" stroke="#6e3609" stroke-width="2"/><circle cx="78" cy="68" r="19" fill="${c}" stroke="#7a4410" stroke-width="1.8"/><circle cx="70" cy="65" r="3" fill="#231811"/><circle cx="86" cy="65" r="3" fill="#231811"/><polygon points="74,70 82,70 78,75" fill="#5c2d0c"/></g>`;
+  }
+  if (a.id === 'monkey') {
+    return `<g class="anim-bounce"><circle cx="54" cy="68" r="9" fill="${c}" stroke="#5c3614" stroke-width="2"/><circle cx="102" cy="68" r="9" fill="${c}" stroke="#5c3614" stroke-width="2"/><circle cx="78" cy="68" r="21" fill="${c}" stroke="#5c3614" stroke-width="2"/><ellipse cx="78" cy="74" rx="15" ry="12" fill="#f2d2ad"/><circle cx="71" cy="64" r="3" fill="#231811"/><circle cx="85" cy="64" r="3" fill="#231811"/><path d="M71 76q7 6 14 0" fill="none" stroke="#3a2314" stroke-width="2.4" stroke-linecap="round"/></g>`;
+  }
+  if (a.id === 'shark') {
+    return `<g class="anim-bounce"><polygon points="78,34 88,54 68,54" fill="${c}" stroke="#2f4b66" stroke-width="2"/><ellipse cx="78" cy="68" rx="24" ry="19" fill="${c}" stroke="#2f4b66" stroke-width="2"/><ellipse cx="78" cy="76" rx="16" ry="9" fill="#eef4fa"/><circle cx="69" cy="63" r="3" fill="#111"/><circle cx="87" cy="63" r="3" fill="#111"/><path d="M68 74l5 4 5-4 5 4 5-4" fill="none" stroke="#2f4b66" stroke-width="2"/></g>`;
+  }
+  if (a.id === 'dino') {
+    return `<g class="anim-bounce"><polygon points="62,46 68,55 58,56" fill="#e5a01d"/><polygon points="74,40 80,50 70,51" fill="#e5a01d"/><polygon points="88,44 92,54 82,53" fill="#e5a01d"/><circle cx="78" cy="68" r="22" fill="${c}" stroke="#2a5c2c" stroke-width="2"/><circle cx="70" cy="64" r="3.2" fill="#111"/><circle cx="86" cy="64" r="3.2" fill="#111"/><path d="M69 75q9 6 18 0" fill="none" stroke="#1f352d" stroke-width="2.4" stroke-linecap="round"/></g>`;
+  }
   return `<g class="anim-bounce"><ellipse cx="56" cy="68" rx="8" ry="16" fill="#8f5828" transform="rotate(15 56 68)"/><ellipse cx="100" cy="68" rx="8" ry="16" fill="#8f5828" transform="rotate(-15 100 68)"/><circle cx="78" cy="68" r="21" fill="${c}" stroke="#5c3614" stroke-width="2"/><circle cx="70" cy="65" r="3" fill="#231811"/><circle cx="86" cy="65" r="3" fill="#231811"/><ellipse cx="78" cy="72" rx="4" ry="3" fill="#3a2314"/></g>`;
 }
 
