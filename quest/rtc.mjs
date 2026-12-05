@@ -35,14 +35,14 @@ export function buildInstructions(mode) {
   ].join(' ');
 }
 
-export function buildSessionUpdate(mode, voice = 'Tina') {
+export function buildSessionUpdate(instructions, voice = 'Tina') {
   return {
     event_id: `evt_${Date.now()}`,
     type: 'session.update',
     session: {
       modalities: ['text', 'audio'],
       voice,
-      instructions: buildInstructions(mode),
+      instructions,
       input_audio_transcription: {model: 'qwen3-asr-flash-realtime'},
       turn_detection: {
         type: 'server_vad',
@@ -54,7 +54,7 @@ export function buildSessionUpdate(mode, voice = 'Tina') {
   };
 }
 
-export function buildGreetingEvents(mode) {
+export function buildGreetingEvents(instructions, greetingPrompt) {
   const now = Date.now();
   return [
     {
@@ -65,7 +65,7 @@ export function buildGreetingEvents(mode) {
         role: 'user',
         content: [{
           type: 'input_text',
-          text: 'Hi! Please greet me warmly in one short cheerful English sentence and ask your first easy question.',
+          text: greetingPrompt || 'Start the game with one short, lively English greeting and a fun easy question!',
         }],
       },
     },
@@ -74,21 +74,14 @@ export function buildGreetingEvents(mode) {
       type: 'response.create',
       response: {
         modalities: ['text', 'audio'],
-        instructions: buildInstructions(mode),
+        instructions,
       },
     },
   ];
 }
 
-export function extractTags(text) {
-  const tags = {};
-  if (!text) return {clean: '', tags};
-  const clean = text.replace(/\[(FRUIT|CUP|LOCK|STEP|WIN)(?::([a-z0-9]+))?\]/gi, (_, key, val) => {
-    const k = key.toUpperCase();
-    tags[k] = val ? val.toLowerCase() : true;
-    return '';
-  }).replace(/\s{2,}/g, ' ').trim();
-  return {clean, tags};
+export function stripAnyTags(text) {
+  return String(text || '').replace(/\[[A-Z0-9_:-]+\]/gi, '').replace(/\s{2,}/g, ' ').trim();
 }
 
 export function normalizeSdp(sdp) {
@@ -104,7 +97,8 @@ export function estimateSpeechHoldMs(text, minMs = ECHO_TAIL_MS) {
 
 // Pure event controller: click-to-talk (mic stays OFF by default until tapped).
 export function createRtcEventController({
-  mode,
+  instructions,
+  greetingPrompt,
   setMicOpen,
   sendJson,
   onPhase,
@@ -114,6 +108,7 @@ export function createRtcEventController({
   isRemoteAudioActive = () => false,
   echoTailMs = ECHO_TAIL_MS,
 }) {
+  let currentInstructions = instructions || '';
   let initialized = false;
   let greeted = false;
   let aiBusy = true;
@@ -155,7 +150,6 @@ export function createRtcEventController({
       }
       readyTimer = null;
       aiBusy = false;
-      // Keep mic OFF by default; wait for user to tap mic button
       micRequested = false;
       applyMic();
       onPhase?.('listening', '点下方麦克风说话');
@@ -173,7 +167,7 @@ export function createRtcEventController({
       aiBusy = true;
       micRequested = false;
       applyMic();
-      sendJson(buildSessionUpdate(mode));
+      sendJson(buildSessionUpdate(currentInstructions));
       onPhase?.('connecting', '正在唤醒伙伴…');
       return;
     }
@@ -182,7 +176,7 @@ export function createRtcEventController({
       if (greeted) return;
       greeted = true;
       lockMicForAi('伙伴正在打招呼…');
-      for (const msg of buildGreetingEvents(mode)) sendJson(msg);
+      for (const msg of buildGreetingEvents(currentInstructions, greetingPrompt)) sendJson(msg);
       return;
     }
 
@@ -221,9 +215,9 @@ export function createRtcEventController({
       if (evt.response_id && activeResponseId && evt.response_id !== activeResponseId) return;
       lockMicForAi('伙伴正在说话…');
       transcriptBuf += evt.delta || '';
-      const {clean, tags} = extractTags(transcriptBuf);
+      const clean = stripAnyTags(transcriptBuf);
       lastTranscript = clean || lastTranscript;
-      onEvent?.({type: 'transcript', text: clean, tags, done: false});
+      onEvent?.({type: 'transcript', text: clean, done: false});
       return;
     }
 
@@ -231,9 +225,9 @@ export function createRtcEventController({
       if (evt.response_id && activeResponseId && evt.response_id !== activeResponseId) return;
       const full = evt.transcript || evt.text || transcriptBuf;
       transcriptBuf = '';
-      const {clean, tags} = extractTags(full);
+      const clean = stripAnyTags(full);
       lastTranscript = clean || lastTranscript;
-      onEvent?.({type: 'transcript', text: clean, tags, done: true});
+      onEvent?.({type: 'transcript', text: clean, done: true});
       return;
     }
 
@@ -257,6 +251,13 @@ export function createRtcEventController({
 
   return {
     handleEvent,
+    updateInstructions(nextInstructions) {
+      if (!nextInstructions || nextInstructions === currentInstructions) return;
+      currentInstructions = nextInstructions;
+      if (initialized) {
+        sendJson(buildSessionUpdate(currentInstructions));
+      }
+    },
     toggleMic() {
       if (!greeted) return false;
       if (micRequested) {
@@ -265,7 +266,6 @@ export function createRtcEventController({
         onPhase?.('listening', '点下方麦克风说话');
         return false;
       }
-      // User explicitly tapped mic: allow speaking immediately
       clearTimer();
       aiBusy = false;
       micRequested = true;
@@ -281,7 +281,7 @@ export function createRtcEventController({
       sendJson({
         event_id: `rep_${Date.now()}`,
         type: 'response.create',
-        response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
+        response: {modalities: ['text', 'audio'], instructions: currentInstructions},
       });
     },
     askHint() {
@@ -295,14 +295,14 @@ export function createRtcEventController({
           role: 'user',
           content: [{
             type: 'input_text',
-            text: 'The child is shy and unsure what to say. Give one super simple, slow, friendly English example sentence they can repeat right now.',
+            text: 'The child is shy and unsure what to say. Cheerfully give one tiny, easy English phrase they can repeat right now to move the game forward!',
           }],
         },
       });
       sendJson({
         event_id: `hint_go_${Date.now()}`,
         type: 'response.create',
-        response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
+        response: {modalities: ['text', 'audio'], instructions: currentInstructions},
       });
     },
     dispose() {
@@ -313,7 +313,7 @@ export function createRtcEventController({
   };
 }
 
-export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError, onMicChange}) {
+export async function connectBailianRtc({relayUrl, passcode, instructions, greetingPrompt, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError, onMicChange}) {
   const url = String(relayUrl || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url)) throw new Error('请先在模型设置里填写正确的 FC 转发地址');
 
@@ -373,7 +373,8 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
     };
 
     ctrl = createRtcEventController({
-      mode,
+      instructions,
+      greetingPrompt,
       setMicOpen(open) {
         if (closed) return;
         micTrack.enabled = Boolean(open);
@@ -476,6 +477,7 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
 
     return {
       close: closeAll,
+      updateInstructions(next) { ctrl?.updateInstructions(next); },
       toggleMic() { return ctrl ? ctrl.toggleMic() : false; },
       isMicOpen() { return ctrl ? ctrl.isMicOpen() : false; },
       promptAgain() { ctrl?.promptAgain(); },
