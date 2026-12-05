@@ -102,7 +102,7 @@ export function estimateSpeechHoldMs(text, minMs = ECHO_TAIL_MS) {
   return Math.max(minMs, Math.min(7500, words * 430 + 900));
 }
 
-// Pure event controller so we can unit-test half-duplex echo gating & transcript routing.
+// Pure event controller: click-to-talk (mic stays OFF by default until tapped).
 export function createRtcEventController({
   mode,
   setMicOpen,
@@ -110,50 +110,57 @@ export function createRtcEventController({
   onPhase,
   onEvent,
   onError,
+  onMicChange,
   isRemoteAudioActive = () => false,
   echoTailMs = ECHO_TAIL_MS,
 }) {
   let initialized = false;
   let greeted = false;
   let aiBusy = true;
-  let userMuted = false;
+  let micRequested = false;
   let activeResponseId = null;
   let transcriptBuf = '';
   let lastTranscript = '';
-  let unmuteTimer = null;
+  let readyTimer = null;
 
   const clearTimer = () => {
-    if (unmuteTimer) {
-      clearTimeout(unmuteTimer);
-      unmuteTimer = null;
+    if (readyTimer) {
+      clearTimeout(readyTimer);
+      readyTimer = null;
     }
   };
 
   const applyMic = () => {
-    setMicOpen(!aiBusy && !userMuted && greeted);
+    const open = Boolean(!aiBusy && micRequested && greeted);
+    setMicOpen(open);
+    onMicChange?.(open);
+    return open;
   };
 
   const lockMicForAi = (phaseText = '伙伴正在说话…') => {
     clearTimer();
     aiBusy = true;
+    micRequested = false;
     applyMic();
     onPhase?.('speaking', phaseText);
   };
 
-  const scheduleMicOpen = (delayMs = echoTailMs) => {
+  const scheduleReady = (delayMs = echoTailMs) => {
     clearTimer();
     const wait = Math.max(80, delayMs);
-    const checkAndOpen = () => {
+    const checkReady = () => {
       if (isRemoteAudioActive()) {
-        unmuteTimer = setTimeout(checkAndOpen, 250);
+        readyTimer = setTimeout(checkReady, 250);
         return;
       }
-      unmuteTimer = null;
+      readyTimer = null;
       aiBusy = false;
+      // Keep mic OFF by default; wait for user to tap mic button
+      micRequested = false;
       applyMic();
-      if (!userMuted) onPhase?.('listening', '轮到你开口说啦');
+      onPhase?.('listening', '点下方麦克风说话');
     };
-    unmuteTimer = setTimeout(checkAndOpen, wait);
+    readyTimer = setTimeout(checkReady, wait);
   };
 
   const handleEvent = evt => {
@@ -164,6 +171,7 @@ export function createRtcEventController({
       if (initialized) return;
       initialized = true;
       aiBusy = true;
+      micRequested = false;
       applyMic();
       sendJson(buildSessionUpdate(mode));
       onPhase?.('connecting', '正在唤醒伙伴…');
@@ -179,13 +187,13 @@ export function createRtcEventController({
     }
 
     if (type === 'input_audio_buffer.speech_started') {
-      if (aiBusy) return;
+      if (!micRequested || aiBusy) return;
       onPhase?.('recording', '正在听你说…');
       return;
     }
 
     if (type === 'input_audio_buffer.speech_stopped') {
-      if (aiBusy) return;
+      if (!micRequested || aiBusy) return;
       lockMicForAi('正在想怎么回复…');
       return;
     }
@@ -230,30 +238,42 @@ export function createRtcEventController({
     }
 
     if (type === 'output_audio_buffer.stopped') {
-      scheduleMicOpen(echoTailMs);
+      scheduleReady(echoTailMs);
       return;
     }
 
     if (type === 'response.done') {
       transcriptBuf = '';
       activeResponseId = null;
-      // Wait for estimated speaker playback time (or until remote audio actually goes silent)
-      scheduleMicOpen(estimateSpeechHoldMs(lastTranscript, echoTailMs));
+      scheduleReady(estimateSpeechHoldMs(lastTranscript, echoTailMs));
       return;
     }
 
     if (type === 'error') {
       onError?.(evt.error?.message || '模型返回错误');
-      scheduleMicOpen(350);
+      scheduleReady(350);
     }
   };
 
   return {
     handleEvent,
-    setUserMuted(muted) {
-      userMuted = Boolean(muted);
-      applyMic();
+    toggleMic() {
+      if (!greeted) return false;
+      if (micRequested) {
+        micRequested = false;
+        applyMic();
+        onPhase?.('listening', '点下方麦克风说话');
+        return false;
+      }
+      // User explicitly tapped mic: allow speaking immediately
+      clearTimer();
+      aiBusy = false;
+      micRequested = true;
+      const open = applyMic();
+      if (open) onPhase?.('recording', '正在听你说… 说完停一下或再点结束');
+      return open;
     },
+    isMicOpen: () => Boolean(!aiBusy && micRequested && greeted),
     isAiBusy: () => aiBusy,
     promptAgain() {
       if (aiBusy) return;
@@ -266,7 +286,7 @@ export function createRtcEventController({
     },
     askHint() {
       if (aiBusy) return;
-      lockMicForAi('小助手正在给提示…');
+      lockMicForAi('正在给提示…');
       sendJson({
         event_id: `hint_item_${Date.now()}`,
         type: 'conversation.item.create',
@@ -287,6 +307,7 @@ export function createRtcEventController({
     },
     dispose() {
       clearTimer();
+      micRequested = false;
       setMicOpen(false);
     },
   };
@@ -324,7 +345,7 @@ function attachRemoteAudioMonitor(remoteStream) {
   }
 }
 
-export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError}) {
+export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError, onMicChange}) {
   const url = String(relayUrl || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url)) throw new Error('请先在模型设置里填写正确的 FC 转发地址');
 
@@ -398,6 +419,7 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
       onPhase,
       onEvent,
       onError,
+      onMicChange,
       isRemoteAudioActive: () => remoteMonitor.isActive(),
     });
 
@@ -467,7 +489,8 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
 
     return {
       close,
-      setMuted(muted) { ctrl?.setUserMuted(muted); },
+      toggleMic() { return ctrl ? ctrl.toggleMic() : false; },
+      isMicOpen() { return ctrl ? ctrl.isMicOpen() : false; },
       promptAgain() { ctrl?.promptAgain(); },
       askHint() { ctrl?.askHint(); },
     };

@@ -9,32 +9,8 @@ const dom = Object.fromEntries([
   'btn-home', 'stars', 'orb-ring', 'orb-art', 'prompt-card', 'heard-line', 'prompt-en', 'prompt-zh',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
   'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools', 'btn-ask-hint',
-  'hints-box', 'hints-list', 'win-actions', 'btn-again', 'btn-to-chat', 'audio',
+  'win-actions', 'btn-again', 'btn-to-chat', 'audio',
 ].map(id => [id, document.getElementById(id)]));
-
-const HINTS = {
-  bear: {
-    0: ['apple', 'banana', 'pizza', 'Have a banana!'],
-    1: ['blue cup', 'red cup', 'milk', 'Here is a blue cup!'],
-    2: ['Here you go!', "Let's eat together!", 'A blue cup and a banana, please!'],
-  },
-  chest: {
-    0: ['Is it big?', 'What color is it?', 'Can it jump?'],
-    1: ['What does it eat?', 'What sound does it make?', 'Is it cute?'],
-    2: ['Is it a cat?', 'Is it a frog?', 'Is it a rabbit?'],
-  },
-  chat: {
-    0: ['I had a fun day!', 'I played with friends.', 'I like pizza!'],
-    1: ['I like dogs.', 'I watched cartoons.', 'What about you?'],
-    2: ['I want to play games.', 'That sounds fun!', 'Tell me more!'],
-  },
-};
-
-const GOAL_ZH = {
-  bear: '听小熊说话，用英文喂它吃的或喝的（单词、中文或整句都行）',
-  chest: '向宝箱提问颜色、大小或叫声，猜出藏在里面的小动物',
-  chat: '和小狗自由用英文聊天，想到什么说什么',
-};
 
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 let state = null;
@@ -42,7 +18,7 @@ let pendingMode = null;
 let riddleCounter = 0;
 let audioCtx = null;
 let liveSession = null;
-let liveMuted = false;
+let micOpen = false;
 let connectSeq = 0;
 
 function loadConfig() {
@@ -202,25 +178,6 @@ function renderChatSvg() {
   </svg>`;
 }
 
-function renderHints() {
-  if (!state || state.mood === 'win') {
-    dom['hints-box'].hidden = true;
-    return;
-  }
-  const bucket = HINTS[state.mode] || HINTS.chat;
-  const idx = Math.min(2, state.mode === 'chest' ? state.unlocked.length : state.step);
-  const items = bucket[idx] || bucket[0];
-  dom['hints-list'].innerHTML = '';
-  for (const text of items) {
-    const span = document.createElement('span');
-    span.className = 'hint-pill';
-    span.lang = 'en';
-    span.textContent = text;
-    dom['hints-list'].appendChild(span);
-  }
-  dom['hints-box'].hidden = false;
-}
-
 function render() {
   if (!state) return;
   const slots = dom.stars.querySelectorAll('.star-slot');
@@ -238,7 +195,8 @@ function render() {
       : renderChatSvg();
 
   dom['prompt-en'].textContent = state.promptEn;
-  dom['prompt-zh'].textContent = state.subZh || GOAL_ZH[state.mode];
+  dom['prompt-zh'].textContent = state.subZh || '';
+  dom['prompt-zh'].hidden = !state.subZh;
   dom['topic-bar'].hidden = true;
 
   const won = state.mood === 'win';
@@ -247,12 +205,10 @@ function render() {
   dom['prompt-card'].dataset.highlight = String(!won);
 
   dom['live-tools'].hidden = !liveSession || won;
-  dom['btn-mic'].dataset.active = String(Boolean(liveSession && !liveMuted));
+  dom['btn-mic'].dataset.active = String(Boolean(liveSession && micOpen));
   if (liveSession) {
     dom['live-error'].hidden = true;
-    dom['mic-caption'].textContent = liveMuted ? '已静音 · 点一下继续说' : '千问实时语音已接通 · 直接开口说';
   }
-  renderHints();
   if (won) {
     dom['btn-again'].textContent = state.mode === 'chest' ? '再猜一轮' : '再玩一轮';
     dom['orb-ring'].dataset.phase = 'win';
@@ -305,7 +261,7 @@ function stopLive() {
     liveSession.close();
     liveSession = null;
   }
-  liveMuted = false;
+  micOpen = false;
 }
 
 async function startLive(mode) {
@@ -315,7 +271,7 @@ async function startLive(mode) {
   dom['live-tools'].hidden = true;
   dom['heard-line'].hidden = true;
   dom['heard-line'].textContent = '';
-  dom['mic-caption'].textContent = '正在连接千问实时语音…';
+  dom['mic-caption'].textContent = '正在连接千问…';
   try {
     const session = await connectBailianRtc({
       relayUrl: cfg.relayUrl,
@@ -326,6 +282,11 @@ async function startLive(mode) {
         if (!state || mySeq !== connectSeq) return;
         dom['orb-ring'].dataset.phase = state.mood === 'win' ? 'win' : phase;
         dom['mic-caption'].textContent = text;
+      },
+      onMicChange(open) {
+        if (!state || mySeq !== connectSeq) return;
+        micOpen = Boolean(open);
+        dom['btn-mic'].dataset.active = String(micOpen);
       },
       onEvent(ev) {
         if (!state || mySeq !== connectSeq) return;
@@ -357,8 +318,9 @@ async function startLive(mode) {
   } catch (err) {
     if (mySeq !== connectSeq || !state) return;
     liveSession = null;
+    micOpen = false;
     dom['orb-ring'].dataset.phase = 'idle';
-    dom['mic-caption'].textContent = '未连上千问，请先看上方提示';
+    dom['mic-caption'].textContent = '未连上千问';
     dom['live-error-text'].textContent = `千问未连上：${err.message}`;
     dom['live-error'].hidden = false;
     render();
@@ -382,10 +344,8 @@ function openMode(mode) {
   dom['view-home'].hidden = true;
   dom['view-stage'].hidden = false;
   state = createSession(mode, mode === 'chest' ? {riddleIndex: riddleCounter++} : {});
-  state.promptEn = 'Listening for Barnaby…';
-  if (mode === 'chest') state.promptEn = 'Opening the magic chest…';
-  if (mode === 'chat') state.promptEn = 'Calling your puppy pal…';
-  state.subZh = GOAL_ZH[mode];
+  state.promptEn = 'Connecting…';
+  state.subZh = '';
   render();
   void startLive(mode);
 }
@@ -410,9 +370,8 @@ dom['orb-ring'].onclick = () => {
 dom['btn-mic'].onclick = () => {
   if (!state || state.mood === 'win') return;
   if (liveSession) {
-    liveMuted = !liveMuted;
-    liveSession.setMuted(liveMuted);
-    render();
+    micOpen = liveSession.toggleMic();
+    dom['btn-mic'].dataset.active = String(micOpen);
   } else if (hasRelay()) {
     void startLive(state.mode);
   } else {

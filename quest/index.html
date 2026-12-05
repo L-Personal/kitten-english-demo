@@ -84,14 +84,9 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .setup-banner b{display:block;font-size:14px}
 .setup-banner small{display:block;font-weight:500;color:#2f6859;margin-top:2px}
 .setup-banner span{flex-shrink:0;padding:6px 11px;border-radius:999px;background:var(--green);color:#fff;font-size:12px;font-weight:750}
-.hints-box{width:100%;display:grid;gap:6px;text-align:left}
-.hints-box[hidden]{display:none}
-.hints-title{font-size:12px;font-weight:750;color:var(--muted);text-align:center}
-.hints-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.hint-pill{padding:6px 11px;border-radius:999px;background:var(--card);border:1.5px dashed #b9ccb9;color:var(--green);font-size:13px;font-weight:700;user-select:none}
 .live-tools{display:flex;gap:8px;width:100%;justify-content:center}
 .live-tools[hidden]{display:none}
-.tool-pill{min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:13px;font-weight:700}
+.tool-pill{min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:13px;font-weight:700}
 .tool-pill:active{border-color:var(--green);background:var(--green-soft)}
 .mic-caption{font-size:12.5px;font-weight:750;color:var(--muted)}
 .heard-line{font-size:12.5px;font-weight:700;color:#2b6a58;background:#e4f3ec;border-radius:10px;padding:4px 10px;justify-self:center;max-width:100%;overflow-wrap:anywhere}
@@ -245,19 +240,15 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     </div>
 
     <div class="bottom-dock" id="input-zone">
-      <button class="mic-circle" id="btn-mic" type="button" data-active="false" aria-label="静音或继续说话">
+      <button class="mic-circle" id="btn-mic" type="button" data-active="false" aria-label="点击开始或停止说话">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" stroke="none"/>
           <path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6"/>
         </svg>
       </button>
-      <p class="mic-caption" id="mic-caption">开口说话即可，不需要点按钮</p>
+      <p class="mic-caption" id="mic-caption">点一下开始说话</p>
       <div class="live-tools" id="live-tools" hidden>
-        <button class="tool-pill" id="btn-ask-hint" type="button">不知道怎么说？请小助手提示</button>
-      </div>
-      <div class="hints-box" id="hints-box" hidden>
-        <p class="hints-title">开口参考（照着读出来就行，点不了过关）</p>
-        <div class="hints-list" id="hints-list"></div>
+        <button class="tool-pill" id="btn-ask-hint" type="button">听一句提示</button>
       </div>
     </div>
 
