@@ -6,7 +6,7 @@ const dom = Object.fromEntries([
   'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
   'setup-banner', 'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
-  'btn-home', 'stars', 'orb-ring', 'orb-art', 'prompt-card', 'prompt-en', 'prompt-zh',
+  'btn-home', 'stars', 'orb-ring', 'orb-art', 'prompt-card', 'heard-line', 'prompt-en', 'prompt-zh',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
   'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools', 'btn-ask-hint',
   'hints-box', 'hints-list', 'win-actions', 'btn-again', 'btn-to-chat', 'audio',
@@ -43,6 +43,7 @@ let riddleCounter = 0;
 let audioCtx = null;
 let liveSession = null;
 let liveMuted = false;
+let connectSeq = 0;
 
 function loadConfig() {
   try {
@@ -299,6 +300,7 @@ function applyLiveTags(tags) {
 }
 
 function stopLive() {
+  connectSeq += 1;
   if (liveSession) {
     liveSession.close();
     liveSession = null;
@@ -308,23 +310,32 @@ function stopLive() {
 
 async function startLive(mode) {
   stopLive();
+  const mySeq = connectSeq;
   dom['live-error'].hidden = true;
   dom['live-tools'].hidden = true;
+  dom['heard-line'].hidden = true;
+  dom['heard-line'].textContent = '';
   dom['mic-caption'].textContent = '正在连接千问实时语音…';
   try {
-    liveSession = await connectBailianRtc({
+    const session = await connectBailianRtc({
       relayUrl: cfg.relayUrl,
       passcode: cfg.passcode,
       mode,
       audioEl: dom.audio,
       onPhase(phase, text) {
-        if (!state) return;
+        if (!state || mySeq !== connectSeq) return;
         dom['orb-ring'].dataset.phase = state.mood === 'win' ? 'win' : phase;
         dom['mic-caption'].textContent = text;
       },
       onEvent(ev) {
-        if (!state || ev.type !== 'transcript') return;
+        if (!state || mySeq !== connectSeq) return;
         dom['live-error'].hidden = true;
+        if (ev.type === 'heard' && ev.text) {
+          dom['heard-line'].textContent = `我听到了：${ev.text}`;
+          dom['heard-line'].hidden = false;
+          return;
+        }
+        if (ev.type !== 'transcript') return;
         if (ev.text) {
           state.promptEn = ev.text;
           dom['prompt-en'].textContent = ev.text;
@@ -332,15 +343,20 @@ async function startLive(mode) {
         applyLiveTags(ev.tags);
       },
       onError(msg) {
-        if (!state) return;
+        if (!state || mySeq !== connectSeq) return;
         dom['live-error-text'].textContent = `千问语音报错：${msg}`;
         dom['live-error'].hidden = false;
       },
     });
+    if (mySeq !== connectSeq || !state) {
+      session.close();
+      return;
+    }
+    liveSession = session;
     render();
   } catch (err) {
+    if (mySeq !== connectSeq || !state) return;
     liveSession = null;
-    if (!state) return;
     dom['orb-ring'].dataset.phase = 'idle';
     dom['mic-caption'].textContent = '未连上千问，请先看上方提示';
     dom['live-error-text'].textContent = `千问未连上：${err.message}`;

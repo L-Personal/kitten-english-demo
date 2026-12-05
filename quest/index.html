@@ -94,6 +94,8 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .tool-pill{min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:13px;font-weight:700}
 .tool-pill:active{border-color:var(--green);background:var(--green-soft)}
 .mic-caption{font-size:12.5px;font-weight:750;color:var(--muted)}
+.heard-line{font-size:12.5px;font-weight:700;color:#2b6a58;background:#e4f3ec;border-radius:10px;padding:4px 10px;justify-self:center;max-width:100%;overflow-wrap:anywhere}
+.heard-line[hidden]{display:none}
 .live-error{width:100%;padding:12px 14px;border-radius:14px;background:#fdecea;border:1.5px solid #e6a29a;color:#8a2117;font-size:13px;line-height:1.45;display:grid;gap:8px;text-align:left}
 .live-error[hidden]{display:none}
 .live-error-actions{display:flex;gap:8px}
@@ -226,6 +228,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
       </button>
 
       <div class="prompt-card" id="prompt-card" data-highlight="true">
+        <p class="heard-line" id="heard-line" hidden></p>
         <p class="prompt-en" id="prompt-en" lang="en"></p>
         <p class="prompt-zh" id="prompt-zh"></p>
       </div>

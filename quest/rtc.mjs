@@ -1,35 +1,36 @@
 // Browser WebRTC client for Alibaba Cloud Bailian qwen3.8-omni-flash-realtime.
-// Exchanges Offer/Answer SDP via the user's private FC relay so the long-term
-// API key stays in FC environment variables and never enters the browser.
+// Exchanges Offer/Answer SDP via same-origin /api/rtc -> user's private FC relay
+// so the API key stays in FC env vars and never enters the browser.
 
 export const DEFAULT_MODEL = 'qwen3.8-omni-flash-realtime';
+export const ECHO_TAIL_MS = 900;
 
 export function buildInstructions(mode) {
   if (mode === 'bear') {
     return [
       'You are Barnaby Bear, a warm, playful, funny English friend talking to a 6-year-old Chinese child who mostly knows single English words.',
-      'Speak warmly in very short, lively English sentences (under 12 words each). Never test, grade, or lecture.',
-      'Play a 3-turn imaginative snack adventure: (1) You are super hungry—ask what yummy food they want to feed you (accept ANY food they invent—apple, banana, pizza, noodles, ice cream, even Chinese words—translate happily into English!).',
+      'Speak warmly in ONE very short, lively English sentence (under 12 words) per turn, then STOP and wait silently for the child.',
+      'Never test, grade, or lecture.',
+      'Play a 3-turn imaginative snack adventure: (1) You are super hungry—ask what yummy food they want to feed you (accept ANY food—apple, banana, pizza, noodles, ice cream, even Chinese words—translate happily into English!).',
       '(2) After they feed you, react with joy and ask for a fun drink or colored cup (red, blue, yellow, milk, juice—anything works!).',
-      '(3) Finally, invite them to say one easy cheerful complete sentence with you (give them a simple example to copy like "Here is your banana!" or "Let\'s eat together!") to celebrate.',
-      'Always end each turn with a clear, easy question or two fun choices so the child immediately knows what to say next.',
+      '(3) Finally, invite them to say one easy cheerful complete sentence with you (like "Here is your banana!" or "Let\'s eat together!") to celebrate.',
       'Include silent bracket tags in your text transcript when a turn completes so the stars light up: [STEP:1], [STEP:2], [WIN], plus optional [FRUIT:apple|banana|orange] or [CUP:red|blue|yellow] if mentioned. Never read brackets out loud.',
     ].join(' ');
   }
   if (mode === 'chest') {
     return [
       'You are a playful English treasure-chest host talking to a 10-year-old Chinese child.',
-      'Speak in short, lively, natural English sentences (under 15 words each).',
+      'Speak in ONE short, lively, natural English sentence (under 15 words) per turn, then STOP and wait silently for the child.',
       'Secretly pick ONE fun animal (for example a yellow cat, green frog, white rabbit, panda, or penguin) and keep it secret until the child guesses it!',
       'Give one playful starter clue right away, then invite the child to ask questions or guess freely (size, color, sound, food, habitat). If they speak Chinese or fragments, understand them warmly, model the natural English question, and answer right away.',
-      'Always end with a crisp nudge so the child knows what they can ask next (like "Want to ask about its color or what it eats?").',
       'Include silent bracket tags in text transcript as clues are unlocked: [LOCK:size], [LOCK:color], [LOCK:sound], and [WIN:cat|frog|rabbit] (or [WIN]) when solved. Never pronounce brackets.',
     ].join(' ');
   }
   return [
     'You are a lively, curious English puppy pal chatting freely after school with a Chinese child (6 to 10 years old).',
-    'Speak warmly in short, natural English sentences (under 14 words each). Start immediately with a fun, easy two-choice question (like "Did you have a fun day, or a sleepy day?").',
-    'Follow whatever topic the child brings up—games, pets, cartoons, snacks, school, or Chinese words. Echo back one natural easy English sentence without scolding, and always end with one concrete easy question so they never feel stuck.',
+    'Speak warmly in ONE short, natural English sentence (under 14 words) per turn, then STOP and wait silently for the child.',
+    'Start with a fun, easy two-choice question (like "Did you have a fun day, or a sleepy day?").',
+    'Follow whatever topic the child brings up—games, pets, cartoons, snacks, school, or Chinese words. Echo back one natural easy English sentence without scolding, and end with one concrete easy question.',
     'Include [STEP:1], [STEP:2], [STEP:3] silently as the conversation reaches 1, 2, and 3 happy exchanges. Never pronounce brackets.',
   ].join(' ');
 }
@@ -45,9 +46,9 @@ export function buildSessionUpdate(mode, voice = 'Tina') {
       input_audio_transcription: {model: 'qwen3-asr-flash-realtime'},
       turn_detection: {
         type: 'server_vad',
-        threshold: 0.5,
+        threshold: 0.75,
         prefix_padding_ms: 400,
-        silence_duration_ms: 800,
+        silence_duration_ms: 1100,
       },
     },
   };
@@ -95,6 +96,234 @@ export function normalizeSdp(sdp) {
   return trimmed ? trimmed + '\r\n' : '';
 }
 
+export function estimateSpeechHoldMs(text, minMs = ECHO_TAIL_MS) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+  // Server emits response.done while WebRTC audio is still playing out on the phone speaker.
+  return Math.max(minMs, Math.min(7500, words * 430 + 900));
+}
+
+// Pure event controller so we can unit-test half-duplex echo gating & transcript routing.
+export function createRtcEventController({
+  mode,
+  setMicOpen,
+  sendJson,
+  onPhase,
+  onEvent,
+  onError,
+  isRemoteAudioActive = () => false,
+  echoTailMs = ECHO_TAIL_MS,
+}) {
+  let initialized = false;
+  let greeted = false;
+  let aiBusy = true;
+  let userMuted = false;
+  let activeResponseId = null;
+  let transcriptBuf = '';
+  let lastTranscript = '';
+  let unmuteTimer = null;
+
+  const clearTimer = () => {
+    if (unmuteTimer) {
+      clearTimeout(unmuteTimer);
+      unmuteTimer = null;
+    }
+  };
+
+  const applyMic = () => {
+    setMicOpen(!aiBusy && !userMuted && greeted);
+  };
+
+  const lockMicForAi = (phaseText = '伙伴正在说话…') => {
+    clearTimer();
+    aiBusy = true;
+    applyMic();
+    onPhase?.('speaking', phaseText);
+  };
+
+  const scheduleMicOpen = (delayMs = echoTailMs) => {
+    clearTimer();
+    const wait = Math.max(80, delayMs);
+    const checkAndOpen = () => {
+      if (isRemoteAudioActive()) {
+        unmuteTimer = setTimeout(checkAndOpen, 250);
+        return;
+      }
+      unmuteTimer = null;
+      aiBusy = false;
+      applyMic();
+      if (!userMuted) onPhase?.('listening', '轮到你开口说啦');
+    };
+    unmuteTimer = setTimeout(checkAndOpen, wait);
+  };
+
+  const handleEvent = evt => {
+    if (!evt || typeof evt !== 'object') return;
+    const type = evt.type;
+
+    if (type === 'session.created') {
+      if (initialized) return;
+      initialized = true;
+      aiBusy = true;
+      applyMic();
+      sendJson(buildSessionUpdate(mode));
+      onPhase?.('connecting', '正在唤醒伙伴…');
+      return;
+    }
+
+    if (type === 'session.updated') {
+      if (greeted) return;
+      greeted = true;
+      lockMicForAi('伙伴正在打招呼…');
+      for (const msg of buildGreetingEvents(mode)) sendJson(msg);
+      return;
+    }
+
+    if (type === 'input_audio_buffer.speech_started') {
+      if (aiBusy) return;
+      onPhase?.('recording', '正在听你说…');
+      return;
+    }
+
+    if (type === 'input_audio_buffer.speech_stopped') {
+      if (aiBusy) return;
+      lockMicForAi('正在想怎么回复…');
+      return;
+    }
+
+    if (type === 'conversation.item.input_audio_transcription.completed') {
+      const heard = String(evt.transcript || '').trim();
+      if (heard) onEvent?.({type: 'heard', text: heard});
+      return;
+    }
+
+    if (type === 'response.created') {
+      activeResponseId = evt.response?.id || activeResponseId;
+      transcriptBuf = '';
+      lastTranscript = '';
+      lockMicForAi('伙伴正在说话…');
+      return;
+    }
+
+    if (type === 'output_audio_buffer.started') {
+      lockMicForAi('伙伴正在说话…');
+      return;
+    }
+
+    if (type === 'response.audio_transcript.delta' || type === 'response.text.delta') {
+      if (evt.response_id && activeResponseId && evt.response_id !== activeResponseId) return;
+      lockMicForAi('伙伴正在说话…');
+      transcriptBuf += evt.delta || '';
+      const {clean, tags} = extractTags(transcriptBuf);
+      lastTranscript = clean || lastTranscript;
+      onEvent?.({type: 'transcript', text: clean, tags, done: false});
+      return;
+    }
+
+    if (type === 'response.audio_transcript.done' || type === 'response.text.done') {
+      if (evt.response_id && activeResponseId && evt.response_id !== activeResponseId) return;
+      const full = evt.transcript || evt.text || transcriptBuf;
+      transcriptBuf = '';
+      const {clean, tags} = extractTags(full);
+      lastTranscript = clean || lastTranscript;
+      onEvent?.({type: 'transcript', text: clean, tags, done: true});
+      return;
+    }
+
+    if (type === 'output_audio_buffer.stopped') {
+      scheduleMicOpen(echoTailMs);
+      return;
+    }
+
+    if (type === 'response.done') {
+      transcriptBuf = '';
+      activeResponseId = null;
+      // Wait for estimated speaker playback time (or until remote audio actually goes silent)
+      scheduleMicOpen(estimateSpeechHoldMs(lastTranscript, echoTailMs));
+      return;
+    }
+
+    if (type === 'error') {
+      onError?.(evt.error?.message || '模型返回错误');
+      scheduleMicOpen(350);
+    }
+  };
+
+  return {
+    handleEvent,
+    setUserMuted(muted) {
+      userMuted = Boolean(muted);
+      applyMic();
+    },
+    isAiBusy: () => aiBusy,
+    promptAgain() {
+      if (aiBusy) return;
+      lockMicForAi('伙伴再说一遍…');
+      sendJson({
+        event_id: `rep_${Date.now()}`,
+        type: 'response.create',
+        response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
+      });
+    },
+    askHint() {
+      if (aiBusy) return;
+      lockMicForAi('小助手正在给提示…');
+      sendJson({
+        event_id: `hint_item_${Date.now()}`,
+        type: 'conversation.item.create',
+        item: {
+          type: 'message',
+          role: 'user',
+          content: [{
+            type: 'input_text',
+            text: 'The child is shy and unsure what to say. Give one super simple, slow, friendly English example sentence they can repeat right now.',
+          }],
+        },
+      });
+      sendJson({
+        event_id: `hint_go_${Date.now()}`,
+        type: 'response.create',
+        response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
+      });
+    },
+    dispose() {
+      clearTimer();
+      setMicOpen(false);
+    },
+  };
+}
+
+function attachRemoteAudioMonitor(remoteStream) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx || !remoteStream) return {isActive: () => false, stop: () => {}};
+  try {
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaStreamSource(remoteStream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let lastSoundAt = Date.now();
+    const timer = setInterval(() => {
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length);
+      if (rms > 0.012) lastSoundAt = Date.now();
+    }, 100);
+    return {
+      isActive: () => (Date.now() - lastSoundAt) < 650,
+      stop() {
+        clearInterval(timer);
+        try { src.disconnect(); } catch {}
+        try { ctx.close(); } catch {}
+      },
+    };
+  } catch {
+    return {isActive: () => false, stop: () => {}};
+  }
+}
+
 export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError}) {
   const url = String(relayUrl || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url)) throw new Error('请先在模型设置里填写正确的 FC 转发地址');
@@ -103,11 +332,14 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
   let dc = null;
   let stream = null;
   let closed = false;
-  let transcriptBuf = '';
+  let ctrl = null;
+  let remoteMonitor = {isActive: () => false, stop: () => {}};
 
   const close = () => {
     if (closed) return;
     closed = true;
+    try { remoteMonitor.stop(); } catch {}
+    try { ctrl?.dispose(); } catch {}
     try { dc?.close(); } catch {}
     try { pc?.close(); } catch {}
     if (stream) {
@@ -129,63 +361,66 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
     if (closed) { close(); return {close}; }
 
     const micTrack = stream.getAudioTracks()[0];
-    // Gate upstream audio with replaceTrack(null) until session.created arrives per Bailian docs
+    // Gate upstream audio until AI finishes speaking (prevents speaker-to-mic echo storms)
     micTrack.enabled = false;
 
     pc = new RTCPeerConnection({iceServers: []});
     const audioSender = pc.addTrack(micTrack, stream);
     await audioSender.replaceTrack(null);
+    let trackAttached = false;
 
     pc.ontrack = ev => {
       if (closed || !audioEl) return;
-      audioEl.srcObject = ev.streams[0] || new MediaStream([ev.track]);
+      const remoteStream = ev.streams[0] || new MediaStream([ev.track]);
+      audioEl.srcObject = remoteStream;
       audioEl.play().catch(() => {});
+      remoteMonitor.stop();
+      remoteMonitor = attachRemoteAudioMonitor(remoteStream);
     };
 
-    let greeted = false;
-    const handleChannel = channel => {
+    const sendJson = obj => {
+      if (!closed && dc && dc.readyState === 'open') {
+        dc.send(JSON.stringify(obj));
+      }
+    };
+
+    ctrl = createRtcEventController({
+      mode,
+      setMicOpen(open) {
+        if (closed) return;
+        micTrack.enabled = Boolean(open);
+        if (open && !trackAttached) {
+          trackAttached = true;
+          audioSender.replaceTrack(micTrack).catch(() => {});
+        }
+      },
+      sendJson,
+      onPhase,
+      onEvent,
+      onError,
+      isRemoteAudioActive: () => remoteMonitor.isActive(),
+    });
+
+    let boundChannel = null;
+    const attachChannel = channel => {
+      if (boundChannel && boundChannel.readyState === 'open') return;
+      boundChannel = channel;
       dc = channel;
       channel.onmessage = ({data}) => {
-        if (closed) return;
+        if (closed || channel !== boundChannel) return;
         let evt;
         try { evt = JSON.parse(data); } catch { return; }
-        if (evt.type === 'session.created') {
-          micTrack.enabled = true;
+        if (evt.type === 'session.created' && !trackAttached) {
+          trackAttached = true;
+          // Attach track while muted (micTrack.enabled === false) so RTP negotiates without leaking echo
           audioSender.replaceTrack(micTrack).catch(() => {});
-          channel.send(JSON.stringify(buildSessionUpdate(mode)));
-          onPhase?.('connecting', '正在唤醒伙伴…');
-        } else if (evt.type === 'session.updated' && !greeted) {
-          greeted = true;
-          for (const msg of buildGreetingEvents(mode)) {
-            if (channel.readyState === 'open') channel.send(JSON.stringify(msg));
-          }
-          onPhase?.('speaking', '伙伴正在打招呼…');
-        } else if (evt.type === 'input_audio_buffer.speech_started') {
-          onPhase?.('recording', '正在听你说…');
-        } else if (evt.type === 'input_audio_buffer.speech_stopped') {
-          onPhase?.('speaking', '正在回应…');
-        } else if (evt.type === 'response.audio_transcript.delta' || evt.type === 'response.text.delta') {
-          transcriptBuf += evt.delta || '';
-          const {clean, tags} = extractTags(transcriptBuf);
-          onPhase?.('speaking', '正在说话…');
-          onEvent?.({type: 'transcript', text: clean, tags, done: false});
-        } else if (evt.type === 'response.audio_transcript.done' || evt.type === 'response.text.done') {
-          const full = evt.transcript || evt.text || transcriptBuf;
-          transcriptBuf = '';
-          const {clean, tags} = extractTags(full);
-          onEvent?.({type: 'transcript', text: clean, tags, done: true});
-          onPhase?.('listening', '轮到你开口说啦');
-        } else if (evt.type === 'response.done') {
-          transcriptBuf = '';
-          onPhase?.('listening', '轮到你开口说啦');
-        } else if (evt.type === 'error') {
-          onError?.(evt.error?.message || '模型返回错误');
         }
+        ctrl.handleEvent(evt);
       };
     };
 
-    handleChannel(pc.createDataChannel('oai-events'));
-    pc.ondatachannel = ev => handleChannel(ev.channel);
+    attachChannel(pc.createDataChannel('oai-events'));
+    pc.ondatachannel = ev => attachChannel(ev.channel);
 
     onPhase?.('connecting', '正在连接千问实时语音…');
     const offer = await pc.createOffer({offerToReceiveAudio: true, offerToReceiveVideo: false});
@@ -205,7 +440,6 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
     const directEndpoint = `${url}${url.includes('?') ? '&' : '?'}model=${encodeURIComponent(model)}`;
     let resp;
     try {
-      // Prefer same-origin Cloudflare Pages Function (/api/rtc) to avoid CORS/OPTIONS preflight
       const proxyUrl = `/api/rtc?model=${encodeURIComponent(model)}`;
       resp = await fetch(proxyUrl, {
         method: 'POST',
@@ -233,39 +467,9 @@ export async function connectBailianRtc({relayUrl, passcode, mode, model = DEFAU
 
     return {
       close,
-      setMuted(muted) {
-        if (micTrack) micTrack.enabled = !muted;
-      },
-      promptAgain() {
-        if (dc && dc.readyState === 'open') {
-          dc.send(JSON.stringify({
-            event_id: `rep_${Date.now()}`,
-            type: 'response.create',
-            response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
-          }));
-        }
-      },
-      askHint() {
-        if (dc && dc.readyState === 'open') {
-          dc.send(JSON.stringify({
-            event_id: `hint_item_${Date.now()}`,
-            type: 'conversation.item.create',
-            item: {
-              type: 'message',
-              role: 'user',
-              content: [{
-                type: 'input_text',
-                text: 'The child is shy and unsure what to say. Give one super simple, slow, friendly English example sentence they can repeat right now.',
-              }],
-            },
-          }));
-          dc.send(JSON.stringify({
-            event_id: `hint_go_${Date.now()}`,
-            type: 'response.create',
-            response: {modalities: ['text', 'audio'], instructions: buildInstructions(mode)},
-          }));
-        }
-      },
+      setMuted(muted) { ctrl?.setUserMuted(muted); },
+      promptAgain() { ctrl?.promptAgain(); },
+      askHint() { ctrl?.askHint(); },
     };
   } catch (err) {
     close();
