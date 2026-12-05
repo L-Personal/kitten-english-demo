@@ -4,6 +4,13 @@
 
 const ALLOWED_RELAY = /^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.(fcapp\.run|fc\.aliyuncs\.com)(\/[^\s?#]*)?$/i;
 
+export function onRequestGet() {
+  return new Response(JSON.stringify({ok: true, relay: 'ready'}), {
+    status: 200,
+    headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'},
+  });
+}
+
 export async function onRequestPost(context) {
   const {request} = context;
   const relayRaw = (request.headers.get('x-quest-relay') || '').trim().replace(/\/+$/, '');
