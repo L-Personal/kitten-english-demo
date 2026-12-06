@@ -309,14 +309,29 @@ export function tokenizeSentence(text) {
   return tokens;
 }
 
-export function speakWordSlow(word) {
+const audioBufCache = new Map();
+
+// Safe pronunciation playback via WebAudio decodeAudioData on the shared AudioContext.
+// NEVER uses window.speechSynthesis, because iOS Safari speechSynthesis hijacks AVAudioSession
+// and permanently mutes the live WebRTC microphone track!
+export async function playWordAudio(word, audioCtx) {
+  const clean = String(word || '').trim().toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, '');
+  if (!clean || !audioCtx) return false;
   try {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return false;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(word);
-    u.lang = 'en-US';
-    u.rate = 0.82;
-    window.speechSynthesis.speak(u);
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    let decoded = audioBufCache.get(clean);
+    if (!decoded) {
+      const resp = await fetch(`/api/dict?w=${encodeURIComponent(clean)}&audio=1`);
+      if (!resp.ok) return false;
+      const arr = await resp.arrayBuffer();
+      decoded = await audioCtx.decodeAudioData(arr.slice(0));
+      audioBufCache.set(clean, decoded);
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = decoded;
+    src.playbackRate.value = 0.92;
+    src.connect(audioCtx.destination);
+    src.start(0);
     return true;
   } catch {
     return false;

@@ -1,17 +1,17 @@
 import {
-  CHAT_INTERESTS, CHEST_THEMES, STEP_LABELS, applySpeechUpdate,
+  ADVENTURES, CHAT_INTERESTS, CHEST_THEMES, STEP_LABELS, applySpeechUpdate,
   buildDynamicInstructions, buildFollowUpNudge, buildGreetingPrompt, buildHintPrompt,
   buildSimplerPrompt, createQuestState, needsFollowUpQuestion,
 } from './engine.mjs';
-import {renderBearSvg, renderChatSvg, renderChestSvg} from './art.mjs';
+import {renderAdventureSvg, renderChatSvg, renderChestSvg} from './art.mjs';
 import {connectBailianRtc} from './rtc.mjs';
-import {lookupWord, lookupWordOnline, speakWordSlow, tokenizeSentence} from './vocab.mjs';
+import {lookupWord, lookupWordOnline, playWordAudio, tokenizeSentence} from './vocab.mjs';
 
 const STORAGE_KEY = 'storyquest_cfg_v1';
 const dom = Object.fromEntries([
   'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
   'setup-banner', 'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
-  'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
+  'view-home', 'view-stage', 'start-adventure', 'start-chest', 'start-chat',
   'btn-home', 'step-bar', 'sub-picker', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card',
   'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
   'word-pop', 'word-pop-en', 'word-pop-zh', 'word-pop-speak', 'word-pop-close',
@@ -26,8 +26,9 @@ let state = null;
 let promptText = '';
 let currentPhase = 'listening';
 let pendingMode = null;
-const lastPicked = {bear: null, chest: null, chat: null};
+const lastPicked = {adventure: null, chest: null, chat: null};
 let selectedChestTheme = 'all';
+let selectedAdventureId = 'random';
 let selectedChatInterest = 'free';
 let audioCtx = null;
 let liveSession = null;
@@ -63,7 +64,7 @@ function showWordLookup(rawWord, triggerBtn) {
   triggerBtn?.classList.add('picked');
   dom['word-pop-en'].textContent = info.base && info.base !== info.word ? `${info.word} (${info.base})` : info.word;
   dom['word-pop'].hidden = false;
-  speakWordSlow(info.word);
+  // Silent on tap so iOS WebRTC audio/mic session is NEVER disturbed; tap 🔊 to hear WebAudio pronunciation.
   if (info.zh) {
     dom['word-pop-zh'].textContent = `意思：${info.zh}`;
   } else {
@@ -208,7 +209,7 @@ function renderStepBar() {
 }
 
 function renderSubPicker() {
-  if (!state || state.mode === 'bear') {
+  if (!state) {
     dom['sub-picker'].hidden = true;
     dom['sub-picker'].innerHTML = '';
     return;
@@ -216,8 +217,14 @@ function renderSubPicker() {
   dom['sub-picker'].innerHTML = '';
   const items = state.mode === 'chest'
     ? [{id: 'all', label: '🎲 全部'}, ...Object.values(CHEST_THEMES).map(t => ({id: t.id, label: t.label}))]
-    : CHAT_INTERESTS.map(i => ({id: i.id, label: i.label}));
-  const current = state.mode === 'chest' ? selectedChestTheme : selectedChatInterest;
+    : state.mode === 'adventure'
+      ? [{id: 'random', label: '🎲 随机'}, ...ADVENTURES.map(a => ({id: a.id, label: a.label}))]
+      : CHAT_INTERESTS.map(i => ({id: i.id, label: i.label}));
+  const current = state.mode === 'chest'
+    ? selectedChestTheme
+    : state.mode === 'adventure'
+      ? selectedAdventureId
+      : selectedChatInterest;
   for (const item of items) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -228,6 +235,9 @@ function renderSubPicker() {
       if (state.mode === 'chest') {
         selectedChestTheme = item.id;
         openMode('chest');
+      } else if (state.mode === 'adventure') {
+        selectedAdventureId = item.id;
+        openMode('adventure');
       } else {
         selectedChatInterest = item.id;
         openMode('chat');
@@ -263,8 +273,8 @@ function renderClueBar() {
 
 function renderArt() {
   if (!state) return;
-  dom['orb-art'].innerHTML = state.mode === 'bear'
-    ? renderBearSvg(state, currentPhase)
+  dom['orb-art'].innerHTML = state.mode === 'adventure'
+    ? renderAdventureSvg(state, currentPhase)
     : state.mode === 'chest'
       ? renderChestSvg(state, currentPhase)
       : renderChatSvg(state, currentPhase);
@@ -385,7 +395,7 @@ async function startLive() {
         playTone([[523.25, 0, 0.09, 0.06], [659.25, 0.07, 0.12, 0.06]], 'sine');
       },
       onAiTurnDone(finalText) {
-        if (!state || mySeq !== connectSeq || state.mode !== 'chat' || !liveSession) return;
+        if (!state || mySeq !== connectSeq || (state.mode !== 'chat' && state.mode !== 'adventure') || state.won || !liveSession) return;
         if (!autoFollowUpUsed && needsFollowUpQuestion(finalText)) {
           autoFollowUpUsed = true;
           clearTimeout(followUpTimer);
@@ -459,10 +469,11 @@ function openMode(mode) {
     lastId: lastPicked[mode],
     difficulty: cfg.difficulty,
     theme: selectedChestTheme,
+    adventureId: selectedAdventureId,
     interest: selectedChatInterest,
   });
-  lastPicked[mode] = mode === 'bear' ? state.scenario.id : (mode === 'chest' ? state.treasure.id : state.interest.id);
-  dom['btn-new-topic'].textContent = mode === 'chest' ? '换个宝藏' : (mode === 'chat' ? '重开聊' : '换个剧本');
+  lastPicked[mode] = mode === 'adventure' ? state.adventure.id : (mode === 'chest' ? state.treasure.id : state.interest.id);
+  dom['btn-new-topic'].textContent = mode === 'chest' ? '🎲 换个宝藏' : (mode === 'adventure' ? '🎲 换个剧本' : '🎲 重开聊');
   promptText = '正在连接伙伴…';
   currentPhase = 'connecting';
   render();
@@ -478,7 +489,7 @@ function goHome() {
   syncSettingsUi();
 }
 
-dom['start-bear'].onclick = () => openMode('bear');
+dom['start-adventure'].onclick = () => openMode('adventure');
 dom['start-chest'].onclick = () => openMode('chest');
 dom['start-chat'].onclick = () => openMode('chat');
 dom['btn-home'].onclick = goHome;
@@ -514,7 +525,9 @@ dom['btn-new-topic'].onclick = () => {
 };
 dom['btn-again'].onclick = () => { if (state) openMode(state.mode); };
 dom['btn-to-chat'].onclick = () => openMode('chat');
-dom['word-pop-speak'].onclick = () => { if (activeLookupWord) speakWordSlow(activeLookupWord); };
+dom['word-pop-speak'].onclick = () => {
+  if (activeLookupWord) void playWordAudio(activeLookupWord, ensureCtx());
+};
 dom['word-pop-close'].onclick = hideWordLookup;
 
 dom['setup-banner'].onclick = () => openModal(null);

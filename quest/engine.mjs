@@ -100,16 +100,47 @@ export const CHAT_INTERESTS = [
   {id: 'food', label: '🍕 美食/宠物', en: 'favorite yummy foods, snacks, or cute pets'},
 ];
 
-export const BEAR_SCENARIOS = [
-  {id: 'midnight', opening: 'Whisper softly: "Shhh! It is night and my tummy is hungry! What yummy snack can you give me?"', vibe: 'You are Barnaby Bear getting a quiet night snack in the kitchen.'},
-  {id: 'magic', opening: 'Sound cheerful: "Look! I have a magic cooking pot! What food should we put in first?"', vibe: 'You are Magic Bear cooking in a funny magic pot where every food causes a silly surprise.'},
-  {id: 'space', opening: 'Sound playful: "Whoa, we are on the moon! My lunch floated away! What food can you throw to me?"', vibe: 'You are Space Bear floating on the moon catching yummy food.'},
-  {id: 'birthday', opening: 'Sound excited: "Yay, it is my birthday party! What treat should we put on the birthday table?"', vibe: 'You are Birthday Bear celebrating a happy birthday party.'},
-  {id: 'picnic', opening: 'Sound warm: "Sunny park day! Let us have a picnic! What food do you want to share with me?"', vibe: 'You are Picnic Bear sitting on green park grass.'},
+export const ADVENTURES = [
+  {
+    id: 'mars',
+    label: '🚀 火星救援',
+    opening: 'Begin with a playful countdown "Three, two, one, whoosh!" and a short breath, then tell the child our spaceship just landed on Mars with a broken engine, and a funny green alien is peeking from behind a red rock—ask: should we wave hello to the alien, or hide behind the rocket?',
+    setting: 'Mars Rescue Mission: our rocket broke on Mars and a quirky green alien holds a glowing magic battery.',
+  },
+  {
+    id: 'dino_island',
+    label: '🦖 恐龙岛',
+    opening: 'Begin with a playful stomp "Stomp, stomp, boom!" and a short breath, then tell the child we just found a giant glowing dinosaur egg on Dino Island, and a baby T-Rex is sniffing around—ask: should we share a snack with the baby T-Rex, or tiptoe into the secret cave?',
+    setting: 'Dino Island Escape: exploring an island with friendly and silly dinosaurs while searching for a lost time-compass.',
+  },
+  {
+    id: 'candy_castle',
+    label: '🏰 糖果城堡',
+    opening: 'Begin with a cheerful chime "Ding, ding, welcome!" and a short breath, then tell the child we are standing outside a giant Candy Castle whose chocolate door is locked by a sleepy marshmallow dragon—ask: should we tickle the dragon with a feather, or bake it a giant cookie?',
+    setting: 'Magic Candy Castle: unlocking the chocolate gate past a goofy marshmallow dragon to reach the ice-cream crown.',
+  },
+  {
+    id: 'deep_sea',
+    label: '🌊 深海寻宝',
+    opening: 'Begin with bubbly sounds "Bloop, bloop, splash!" and a short breath, then tell the child our yellow submarine just spotted a shiny pirate chest on the ocean floor, guarded by a giggly purple octopus—ask: should we play hide-and-seek with the octopus, or flash our submarine lights?',
+    setting: 'Deep Sea Treasure Dive: piloting a yellow submarine to win a sunken treasure chest from a playful purple octopus.',
+  },
+  {
+    id: 'robot_park',
+    label: '🤖 机器人乐园',
+    opening: 'Begin with playful robot sounds "Beep, boop, whir!" and a short breath, then tell the child a silly robot in the amusement park just made the Ferris wheel fly into the clouds—ask: should we chase it with a jetpack, or call a giant helper robot?',
+    setting: 'Runaway Robot Park: stopping a goofy dancing robot from flying the amusement park rides away.',
+  },
+  {
+    id: 'tiny_hero',
+    label: '🦸 缩小人危机',
+    opening: 'Begin with a funny shrink sound "Zip, zap, pop!" and a short breath, then tell the child a magic ray just shrank us to the size of ants on top of a huge bedroom desk—ask: should we ride a toy race car down the ramp, or glide on a paper airplane?',
+    setting: 'Shrunk to Ant Size: tiny heroes crossing a giant bedroom to press the grow-big button.',
+  },
 ];
 
 export const STEP_LABELS = {
-  bear: ['🍎 喂吃的', '🥤 喂喝的', '🎉 开心庆祝'],
+  adventure: ['⚡ 遇险', '🛠 破关', '🏆 凯旋'],
   chest: ['📏 外形', '🎨 颜色', '🔊 习性'],
   chat: ['👋 聊兴趣', '💬 深聊', '🌟 默契'],
 };
@@ -144,12 +175,16 @@ export function analyzeChildSpeech(text) {
 
 export function buildSentenceScaffold(state, text, matched = {}) {
   const lower = String(text || '').toLowerCase();
-  if (state.mode === 'bear') {
-    if (matched.food) return `Here is ${matched.food.article}!`;
-    if (matched.drink) return `Have some ${matched.drink.en}!`;
-    if (state.step === 0) return 'You can eat an apple!';
-    if (state.step === 1) return 'Here is some cold milk!';
-    return 'Let us eat together!';
+  if (state.mode === 'adventure') {
+    if (/\bhide\b|藏/.test(lower)) return 'Let us hide behind the rock!';
+    if (/\bwave\b|\bhello\b|打招呼/.test(lower)) return 'Let us wave hello to it!';
+    if (/\bjump\b|跳/.test(lower)) return 'Let us jump over it!';
+    if (/\brun\b|跑/.test(lower)) return 'Let us run really fast!';
+    if (/\bfly\b|飞/.test(lower)) return 'Let us fly up high!';
+    if (/\bsnack\b|\bcookie\b|\bfood\b|饼干|吃/.test(lower)) return 'Let us share a yummy snack!';
+    const cleanWord = (String(text || '').match(/[a-zA-Z]+/g) || [])[0];
+    if (cleanWord) return `Let us try ${cleanWord.toLowerCase()} right now!`;
+    return 'I have a super cool idea!';
   }
   if (state.mode === 'chest') {
     if (matched.guessed) return `Is it a ${state.treasure.en}?`;
@@ -202,15 +237,17 @@ export function createQuestState(mode, opts = {}) {
       turns: 0,
     };
   }
-  if (mode === 'bear') {
-    const scenario = pickRandom(BEAR_SCENARIOS, opts.scenarioIndex, opts.lastId);
+  if (mode === 'adventure') {
+    const picked = opts.adventureId && opts.adventureId !== 'random'
+      ? ADVENTURES.find(a => a.id === opts.adventureId)
+      : null;
+    const adventure = picked || pickRandom(ADVENTURES, opts.adventureIndex, opts.lastId);
     return {
       ...base,
-      mode: 'bear',
-      scenario,
+      mode: 'adventure',
+      adventureFilter: opts.adventureId || 'random',
+      adventure,
       step: 0,
-      food: null,
-      drink: null,
       action: 'idle',
       won: false,
       turns: 0,
@@ -288,15 +325,28 @@ export function buildDynamicInstructions(state) {
     ].join(' ');
   }
 
-  if (state.mode === 'bear') {
-    const sc = state.scenario;
+  if (state.mode === 'adventure') {
+    const adv = state.adventure;
+    if (state.won) {
+      return [
+        `You are the excited Story Adventure narrator! The child JUST completed the "${adv.setting}" mission!`,
+        tierGuidance(tier),
+        'HARD RULE #1: Celebrate their brilliant teamwork with sound effects, award them a fun imaginary hero badge, and end with an exciting question asking what wild adventure they want next (?)!',
+      ].join(' ');
+    }
     return [
-      sc.vibe,
-      coreRules,
-      'NATURAL STORY FLOW (lead warmly without commanding exact phrases):',
-      `- Food stage: ${state.food ? `Done! You ate ${state.food.en}.` : 'Act super hungry and ask what yummy food the child wants to make or share with you (offer 2 fun ideas if they hesitate).'}`,
-      `- Drink stage: ${state.drink ? `Done! You drank ${state.drink.en}.` : 'Once you eat the food, react with yummy sound effects, then act thirsty and ask what drink goes best with it!'}`,
-      `- Finale: ${state.won ? 'You finished the meal together! Celebrate and ask what silly adventure to do next.' : 'After drinking, feel full and happy, and ask the child to cheer or say a fun goodbye/celebration with you!'}`,
+      `You are an energetic, funny Choose-Your-Own-Adventure narrator running: ${adv.setting}`,
+      tierGuidance(tier),
+      'HARD RULE #1 (NEVER BREAK): EVERY SINGLE REPLY MUST END WITH AN EXCITING QUESTION (?) offering a fun twist or A-or-B cliffhanger choice (or inviting their own crazy idea)! NEVER end with a flat statement!',
+      'STRICTLY FORBIDDEN: NEVER tell the child to repeat exact scripted lines. NEVER say "step 1", "step 2", "step 3", or bracket tags.',
+      'FULL-SENTENCE FIRST RULE: On the FIRST try of an act, if the child only says a single word or Chinese, warmly cheer their idea and playfully ask them to say their plan in a short complete English sentence before you make the magic happen! On their next try (even if imperfect), immediately act out their wild idea with sound effects!',
+      `CURRENT ACT (${state.step + 1} of 3):`,
+      state.step === 0
+        ? '- Act 1 (Crisis): Act out whatever they chose with hilarious energy, create a sudden funny twist/obstacle, and end with a tense A-or-B question!'
+        : state.step === 1
+          ? '- Act 2 (Breakthrough): Act out their clever move overcoming the obstacle, bring them right to the final treasure/escape door with ONE last thrilling choice question!'
+          : '- Act 3 (Grand Finale): Act out their epic winning move, cheer wildly with sound effects, and ask what silly thing to do to celebrate!',
+      'GOOD EXAMPLE: Child says "Use a banana!" -> "WHOA! You throw a slippery banana and the robot slips—WHOOSH! Now the giant red button is glowing! Should we jump on it, or toss a shoe at it?"',
     ].join(' ');
   }
 
@@ -327,7 +377,7 @@ export function buildGreetingPrompt(state) {
     const theme = CHEST_THEMES[state.treasure.theme];
     return `Begin with a playful three-beat sound "Knock, knock, knock!" with a short breath, then warmly tell the child you hid ${theme.categoryEn} inside, give ONE tiny intriguing teaser, and ask what they want to know first! Remember: NEVER reveal "${state.treasure.en}".`;
   }
-  if (state.mode === 'bear') return `Begin with a warm playful "Mmm, hello there!" and a short breath, then ${state.scenario.opening}`;
+  if (state.mode === 'adventure') return state.adventure.opening;
   if (state.interest.id === 'free') {
     return 'Begin with two cheerful puppy barks "Woof, woof!" and a short breath, then say hi as Sunny the puppy and ask ONE super easy, exciting question to learn what they love most today—like games, cartoons, sports, or yummy food? Must end with a question!';
   }
@@ -418,11 +468,7 @@ export function applySpeechUpdate(state, {speaker, text}) {
   // In free chat, keep momentum flowing (show full-sentence scaffold badge without stalling the conversation!).
   const shouldHold = next.mode !== 'chat' && !speech.complete && !next.nudgedThisStep && !next.won;
   if (shouldHold) {
-    // Detect what they meant so the scaffold matches their intent, without unlocking yet
-    if (next.mode === 'bear') {
-      if (next.step === 0) matched.food = FOODS.find(f => matchesAny(text, f.keys));
-      else if (next.step === 1) matched.drink = DRINKS.find(d => matchesAny(text, d.keys));
-    } else if (next.mode === 'chest') {
+    if (next.mode === 'chest') {
       if (matchesAny(text, next.treasure.keys)) matched.guessed = true;
       else if (matchesAny(text, ['big', 'small', 'size', 'tall', 'short', 'long', 'round', 'look', '大', '小', '外形', '样子'])) matched.clue = 'look';
       else if (matchesAny(text, ['color', 'colour', 'taste', 'sweet', 'where', '颜色', '味道', '在哪'])) matched.clue = 'color';
@@ -448,37 +494,19 @@ export function applySpeechUpdate(state, {speaker, text}) {
   // Child spoke a complete sentence OR retried after a gentle nudge -> advance and celebrate!
   next.nudgedThisStep = false;
 
-  if (next.mode === 'bear' && !next.won) {
-    if (next.step === 0) {
-      const food = FOODS.find(f => matchesAny(text, f.keys));
-      if (food || next.turns >= 2) {
-        next.food = food || FOODS[Math.floor(Math.random() * FOODS.length)];
-        matched.food = next.food;
-        next.step = 1;
-        next.action = 'eat';
-        sfx = 'chomp';
-        animation = 'eat';
-        promptChanged = true;
-      }
-    } else if (next.step === 1) {
-      const drink = DRINKS.find(d => matchesAny(text, d.keys));
-      if (drink || next.turns >= 3) {
-        next.drink = drink || DRINKS[Math.floor(Math.random() * DRINKS.length)];
-        matched.drink = next.drink;
-        next.step = 2;
-        next.action = 'drink';
-        sfx = 'slurp';
-        animation = 'drink';
-        promptChanged = true;
-      }
-    } else if (next.step === 2) {
-      next.step = 3;
+  if (next.mode === 'adventure' && !next.won) {
+    next.step = Math.min(3, next.step + 1);
+    if (next.step >= 3) {
       next.won = true;
       next.action = 'win';
       sfx = 'win';
       animation = 'win';
-      promptChanged = true;
+    } else {
+      next.action = 'advance';
+      sfx = 'unlock';
+      animation = 'advance';
     }
+    promptChanged = true;
   } else if (next.mode === 'chest' && !next.won) {
     const t = next.treasure;
     if (matchesAny(text, t.keys)) {
