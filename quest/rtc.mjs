@@ -301,6 +301,24 @@ export function createRtcEventController({
         response: {modalities: ['text', 'audio'], instructions: currentInstructions},
       });
     },
+    askCustom(promptText, statusText = '正在回应…') {
+      if (!greeted) return;
+      lockMicForAi(statusText);
+      sendJson({
+        event_id: `custom_item_${Date.now()}`,
+        type: 'conversation.item.create',
+        item: {
+          type: 'message',
+          role: 'user',
+          content: [{type: 'input_text', text: promptText}],
+        },
+      });
+      sendJson({
+        event_id: `custom_go_${Date.now()}`,
+        type: 'response.create',
+        response: {modalities: ['text', 'audio'], instructions: currentInstructions},
+      });
+    },
     askHint() {
       if (aiBusy) return;
       lockMicForAi('正在给提示…');
@@ -498,6 +516,7 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
       toggleMic() { return ctrl ? ctrl.toggleMic() : false; },
       isMicOpen() { return ctrl ? ctrl.isMicOpen() : false; },
       promptAgain() { ctrl?.promptAgain(); },
+      askCustom(text, statusText) { ctrl?.askCustom(text, statusText); },
       askHint() { ctrl?.askHint(); },
     };
   } catch (err) {

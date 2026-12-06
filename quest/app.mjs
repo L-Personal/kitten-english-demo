@@ -1,4 +1,8 @@
-import {STEP_LABELS, applySpeechUpdate, buildDynamicInstructions, buildGreetingPrompt, createQuestState} from './engine.mjs';
+import {
+  CHAT_INTERESTS, CHEST_THEMES, STEP_LABELS, applySpeechUpdate,
+  buildDynamicInstructions, buildGreetingPrompt, buildHintPrompt,
+  buildSimplerPrompt, createQuestState,
+} from './engine.mjs';
 import {renderBearSvg, renderChatSvg, renderChestSvg} from './art.mjs';
 import {connectBailianRtc} from './rtc.mjs';
 
@@ -7,9 +11,11 @@ const dom = Object.fromEntries([
   'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
   'setup-banner', 'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
-  'btn-home', 'step-bar', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card', 'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
+  'btn-home', 'step-bar', 'sub-picker', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card',
+  'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
-  'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools', 'btn-ask-hint', 'btn-new-topic',
+  'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools',
+  'btn-simpler', 'btn-ask-hint', 'btn-new-topic',
   'win-actions', 'btn-again', 'btn-to-chat', 'audio',
 ].map(id => [id, document.getElementById(id)]));
 
@@ -19,6 +25,8 @@ let promptText = '';
 let currentPhase = 'listening';
 let pendingMode = null;
 const lastPicked = {bear: null, chest: null, chat: null};
+let selectedChestTheme = 'all';
+let selectedChatInterest = 'free';
 let audioCtx = null;
 let liveSession = null;
 let micOpen = false;
@@ -93,10 +101,8 @@ function playTone(notes, wave = 'triangle') {
 
 function playSfx(kind) {
   if (kind === 'chomp') {
-    // Playful crunch + happy reward chime (no spoken "step 1")
     playTone([[330, 0, 0.06, 0.12], [260, 0.09, 0.06, 0.12], [587.33, 0.2, 0.12, 0.13], [880, 0.3, 0.22, 0.14]]);
   } else if (kind === 'slurp') {
-    // Rising bubble sip + reward chime
     playTone([[420, 0, 0.08, 0.11], [540, 0.08, 0.08, 0.12], [740, 0.17, 0.12, 0.13], [987.77, 0.27, 0.22, 0.14]], 'sine');
   } else if (kind === 'unlock') {
     playTone([[587.33, 0, 0.12, 0.13], [880, 0.1, 0.24, 0.15]]);
@@ -109,7 +115,9 @@ function playSfx(kind) {
 
 function renderStepBar() {
   if (!state) return;
-  const labels = STEP_LABELS[state.mode] || STEP_LABELS.chat;
+  const labels = state.mode === 'chest'
+    ? CHEST_THEMES[state.treasure.theme].stepLabels
+    : (STEP_LABELS[state.mode] || STEP_LABELS.chat);
   dom['step-bar'].innerHTML = '';
   labels.forEach((label, idx) => {
     if (idx > 0) {
@@ -121,7 +129,7 @@ function renderStepBar() {
     }
     const span = document.createElement('span');
     const done = state.mode === 'chest'
-      ? (state.won || state.unlocked.includes(['size', 'color', 'sound'][idx]))
+      ? (state.won || state.unlocked.includes(['look', 'color', 'trait'][idx]))
       : idx < state.step;
     const active = !done && (state.mode === 'chest' ? !state.won && idx === state.unlocked.length : idx === state.step);
     span.className = `step-pill${done ? ' done' : ''}${active ? ' active' : ''}`;
@@ -130,14 +138,50 @@ function renderStepBar() {
   });
 }
 
+function renderSubPicker() {
+  if (!state || state.mode === 'bear') {
+    dom['sub-picker'].hidden = true;
+    dom['sub-picker'].innerHTML = '';
+    return;
+  }
+  dom['sub-picker'].innerHTML = '';
+  const items = state.mode === 'chest'
+    ? [{id: 'all', label: '🎲 全部'}, ...Object.values(CHEST_THEMES).map(t => ({id: t.id, label: t.label}))]
+    : CHAT_INTERESTS.map(i => ({id: i.id, label: i.label}));
+  const current = state.mode === 'chest' ? selectedChestTheme : selectedChatInterest;
+  for (const item of items) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sub-chip';
+    btn.setAttribute('aria-pressed', String(item.id === current));
+    btn.textContent = item.label;
+    btn.onclick = () => {
+      if (state.mode === 'chest') {
+        selectedChestTheme = item.id;
+        openMode('chest');
+      } else {
+        selectedChatInterest = item.id;
+        openMode('chat');
+      }
+    };
+    dom['sub-picker'].appendChild(btn);
+  }
+  dom['sub-picker'].hidden = false;
+}
+
 function renderClueBar() {
   if (!state || state.mode !== 'chest' || !state.unlocked.length) {
     dom['clue-bar'].hidden = true;
     dom['clue-bar'].innerHTML = '';
     return;
   }
-  const a = state.animal;
-  const map = {size: `📏 ${a.sizeBadge}`, color: `🎨 ${a.colorBadge}`, sound: `🔊 ${a.soundBadge}`};
+  const t = state.treasure;
+  const icons = CHEST_THEMES[t.theme].lockIcons;
+  const map = {
+    look: `${icons.look} ${t.lookBadge}`,
+    color: `${icons.color} ${t.colorBadge}`,
+    trait: `${icons.trait} ${t.traitBadge}`,
+  };
   dom['clue-bar'].innerHTML = '';
   for (const key of state.unlocked) {
     const b = document.createElement('span');
@@ -160,6 +204,7 @@ function renderArt() {
 function render() {
   if (!state) return;
   renderStepBar();
+  renderSubPicker();
   renderClueBar();
   renderArt();
 
@@ -176,7 +221,7 @@ function render() {
   dom['btn-mic'].dataset.active = String(Boolean(liveSession && micOpen));
   if (liveSession) dom['live-error'].hidden = true;
   if (won) {
-    dom['btn-again'].textContent = state.mode === 'chest' ? '换新动物再猜' : '再玩一轮';
+    dom['btn-again'].textContent = state.mode === 'chest' ? '开下一个宝箱' : '再玩一轮';
     dom['orb-ring'].dataset.phase = 'win';
   }
 }
@@ -192,7 +237,7 @@ function handleDialogueProgress(speaker, text) {
   state = res.state;
   if (res.scaffold) {
     dom['scaffold-line'].className = 'scaffold-line encourage';
-    dom['scaffold-line'].textContent = `💬 试试说整句：${res.scaffold}`;
+    dom['scaffold-line'].textContent = `💬 也可以试着说：${res.scaffold}`;
     dom['scaffold-line'].hidden = false;
   } else if (res.completeSentence) {
     dom['scaffold-line'].className = 'scaffold-line praise';
@@ -318,9 +363,14 @@ function openMode(mode) {
   dom.audio.muted = false;
   dom['view-home'].hidden = true;
   dom['view-stage'].hidden = false;
-  state = createQuestState(mode, {lastId: lastPicked[mode], difficulty: cfg.difficulty});
-  lastPicked[mode] = mode === 'bear' ? state.scenario.id : (mode === 'chest' ? state.animal.id : state.chatGame.id);
-  dom['btn-new-topic'].textContent = mode === 'chest' ? '换只动物' : (mode === 'chat' ? '换个话题' : '换个剧本');
+  state = createQuestState(mode, {
+    lastId: lastPicked[mode],
+    difficulty: cfg.difficulty,
+    theme: selectedChestTheme,
+    interest: selectedChatInterest,
+  });
+  lastPicked[mode] = mode === 'bear' ? state.scenario.id : (mode === 'chest' ? state.treasure.id : state.interest.id);
+  dom['btn-new-topic'].textContent = mode === 'chest' ? '换个宝藏' : (mode === 'chat' ? '重开聊' : '换个剧本');
   promptText = '正在连接伙伴…';
   currentPhase = 'connecting';
   render();
@@ -355,10 +405,16 @@ dom['btn-mic'].onclick = () => {
     openModal(state.mode);
   }
 };
-dom['btn-ask-hint'].onclick = () => {
-  if (liveSession) {
+dom['btn-simpler'].onclick = () => {
+  if (liveSession && state) {
     playSfx('ping');
-    liveSession.askHint();
+    liveSession.askCustom(buildSimplerPrompt(state), '正在换更简单的话说…');
+  }
+};
+dom['btn-ask-hint'].onclick = () => {
+  if (liveSession && state) {
+    playSfx('ping');
+    liveSession.askCustom(buildHintPrompt(state), '正在给提示…');
   }
 };
 dom['btn-new-topic'].onclick = () => {

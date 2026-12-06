@@ -89,12 +89,17 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .setup-banner b{display:block;font-size:14px}
 .setup-banner small{display:block;font-weight:500;color:#2f6859;margin-top:2px}
 .setup-banner span{flex-shrink:0;padding:6px 11px;border-radius:999px;background:var(--green);color:#fff;font-size:12px;font-weight:750}
-.live-tools{display:flex;gap:8px;width:100%;justify-content:center}
+.live-tools{display:flex;flex-wrap:wrap;gap:7px;width:100%;justify-content:center}
 .live-tools[hidden]{display:none}
-.tool-pill{min-height:36px;padding:0 14px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:13px;font-weight:700}
+.tool-pill{min-height:36px;padding:0 12px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:750;white-space:nowrap}
+.tool-pill.rescue{border-color:#e2b265;background:#fff8eb;color:#8a4f0a}
 .tool-pill:active{border-color:var(--green);background:var(--green-soft)}
-.diff-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-bottom:14px;padding:4px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
-.diff-btn{min-height:36px;border-radius:10px;font-size:12.5px;font-weight:750;color:var(--muted);transition:background .15s,color .15s}
+.sub-picker{display:flex;gap:6px;width:100%;overflow-x:auto;padding:2px 0;justify-content:center;flex-wrap:wrap}
+.sub-picker[hidden]{display:none}
+.sub-chip{min-height:30px;padding:0 10px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:750;white-space:nowrap}
+.sub-chip[aria-pressed=true]{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.diff-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:100%;margin-bottom:14px;padding:4px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.diff-btn{min-height:34px;border-radius:10px;font-size:12px;font-weight:750;color:var(--muted);transition:background .15s,color .15s;white-space:nowrap}
 .diff-btn[aria-pressed=true]{background:var(--green);color:#fff}
 .scaffold-line{font-size:13px;font-weight:750;padding:6px 12px;border-radius:12px;justify-self:center;max-width:100%;animation:popIn .25s ease both}
 .scaffold-line[hidden]{display:none}
@@ -169,9 +174,10 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     <h1 class="home-title" id="home-title">选一关玩</h1>
 
     <div class="diff-bar" id="diff-bar" role="radiogroup" aria-label="选择语言难度">
-      <button class="diff-btn" data-diff="auto" type="button" aria-pressed="true">✨ 自动适配</button>
-      <button class="diff-btn" data-diff="easy" type="button" aria-pressed="false">🌱 6岁启蒙</button>
-      <button class="diff-btn" data-diff="medium" type="button" aria-pressed="false">⭐ 10岁进阶</button>
+      <button class="diff-btn" data-diff="auto" type="button" aria-pressed="true">✨ 自动</button>
+      <button class="diff-btn" data-diff="easy" type="button" aria-pressed="false">🌱 启蒙</button>
+      <button class="diff-btn" data-diff="medium" type="button" aria-pressed="false">⭐ 进阶</button>
+      <button class="diff-btn" data-diff="challenge" type="button" aria-pressed="false">🚀 挑战</button>
     </div>
 
     <button class="setup-banner" id="setup-banner" type="button">
@@ -183,25 +189,6 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     </button>
 
     <div class="quest-list">
-      <button class="quest-card" id="start-bear" type="button">
-        <div class="quest-art bear" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="58" height="58">
-            <circle cx="17" cy="18" r="9" fill="#a66939" stroke="#5c3614" stroke-width="2"/><circle cx="47" cy="18" r="9" fill="#a66939" stroke="#5c3614" stroke-width="2"/>
-            <circle cx="17" cy="18" r="4.5" fill="#dfae82"/><circle cx="47" cy="18" r="4.5" fill="#dfae82"/>
-            <circle cx="32" cy="35" r="21" fill="#b87643" stroke="#5c3614" stroke-width="2"/>
-            <ellipse cx="32" cy="41" rx="10" ry="7.5" fill="#f3d6b6"/>
-            <circle cx="24" cy="31" r="2.7" fill="#231811"/><circle cx="40" cy="31" r="2.7" fill="#231811"/>
-            <ellipse cx="32" cy="38" rx="3.4" ry="2.4" fill="#3a2314"/>
-            <path d="M28 43q4 3.5 8 0" fill="none" stroke="#3a2314" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div>
-          <h2 class="quest-title">喂小熊</h2>
-          <span class="tag six">6 岁 · 3 步</span>
-        </div>
-        <span class="quest-go" aria-hidden="true">›</span>
-      </button>
-
       <button class="quest-card" id="start-chest" type="button">
         <div class="quest-art chest" aria-hidden="true">
           <svg viewBox="0 0 64 64" width="58" height="58">
@@ -213,8 +200,8 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
           </svg>
         </div>
         <div>
-          <h2 class="quest-title">猜宝箱</h2>
-          <span class="tag ten">10 岁 · 3 把锁</span>
+          <h2 class="quest-title">神秘宝箱</h2>
+          <span class="tag ten">32 种宝藏 · 4 大主题</span>
         </div>
         <span class="quest-go" aria-hidden="true">›</span>
       </button>
@@ -233,8 +220,27 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
           </svg>
         </div>
         <div>
-          <h2 class="quest-title">随便聊</h2>
-          <span class="tag free">自由闲聊</span>
+          <h2 class="quest-title">兴趣畅聊</h2>
+          <span class="tag free">聊你喜欢的 · 不设套路</span>
+        </div>
+        <span class="quest-go" aria-hidden="true">›</span>
+      </button>
+
+      <button class="quest-card" id="start-bear" type="button">
+        <div class="quest-art bear" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="58" height="58">
+            <circle cx="17" cy="18" r="9" fill="#a66939" stroke="#5c3614" stroke-width="2"/><circle cx="47" cy="18" r="9" fill="#a66939" stroke="#5c3614" stroke-width="2"/>
+            <circle cx="17" cy="18" r="4.5" fill="#dfae82"/><circle cx="47" cy="18" r="4.5" fill="#dfae82"/>
+            <circle cx="32" cy="35" r="21" fill="#b87643" stroke="#5c3614" stroke-width="2"/>
+            <ellipse cx="32" cy="41" rx="10" ry="7.5" fill="#f3d6b6"/>
+            <circle cx="24" cy="31" r="2.7" fill="#231811"/><circle cx="40" cy="31" r="2.7" fill="#231811"/>
+            <ellipse cx="32" cy="38" rx="3.4" ry="2.4" fill="#3a2314"/>
+            <path d="M28 43q4 3.5 8 0" fill="none" stroke="#3a2314" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="quest-title">小熊厨房</h2>
+          <span class="tag six">6 岁启蒙 · 互动喂食</span>
         </div>
         <span class="quest-go" aria-hidden="true">›</span>
       </button>
@@ -250,6 +256,8 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
     </div>
 
     <div class="center-stage">
+      <div class="sub-picker" id="sub-picker" hidden></div>
+
       <button class="orb-btn" id="orb-ring" type="button" data-phase="listening" aria-label="点一下再说一遍">
         <div id="orb-art" class="orb-svg" aria-hidden="true"></div>
       </button>
@@ -283,8 +291,9 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
       </button>
       <p class="mic-caption" id="mic-caption">点一下开始说话</p>
       <div class="live-tools" id="live-tools" hidden>
-        <button class="tool-pill" id="btn-ask-hint" type="button">听一句提示</button>
-        <button class="tool-pill" id="btn-new-topic" type="button">换个新剧情</button>
+        <button class="tool-pill rescue" id="btn-simpler" type="button">❓ 没听懂，换简单说</button>
+        <button class="tool-pill" id="btn-ask-hint" type="button">💡 给点提示</button>
+        <button class="tool-pill" id="btn-new-topic" type="button">🎲 换个宝藏</button>
       </div>
     </div>
 
