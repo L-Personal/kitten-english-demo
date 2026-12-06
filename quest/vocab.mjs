@@ -144,6 +144,85 @@ export const DICT = {
   spin: '旋转', float: '飘浮', spray: '喷洒', ring: '按响', strum: '拨弦', click: '咔嚓/点击',
   explore: '探索', travel: '旅行', knock: '敲门', rattle: '咔哒作响', shake: '摇晃',
   count: '倒数/数数', start: '开始', finish: '完成', stop: '停止', wait: '等待',
+
+  // Extra kid-chat, nature, school, feelings, adjectives & daily words
+  crunchy: '脆脆的', chewy: '有嚼劲的', creamy: '奶油般的', sticky: '黏黏的', yummy: '好吃的',
+  spicy: '辣的', bitter: '苦的', delicious: '美味的', hungry: '饿的', starve: '饿极了',
+  exciting: '令人兴奋的', interesting: '有趣的', boring: '无聊的', tricky: '有点难/狡猾的',
+  easy: '简单的', simple: '简单的', difficult: '困难的', loud: '大声的', quiet: '安静的',
+  noisy: '吵闹的', gentle: '温柔的', wild: '野生的/狂野的', gentle: '温柔的', tiny: '极小的',
+  enormous: '巨大的', invisible: '隐形的', colorful: '五彩缤纷的', striped: '带条纹的',
+  spotted: '带斑点的', furry: '毛茸茸的', scaly: '带鳞片的', slimy: '滑溜溜的',
+  bouncy: '有弹性的', sparkly: '闪闪发光的', glowing: '发光的', wooden: '木制的',
+  plastic: '塑料的', rubber: '橡胶的', paper: '纸', stone: '石头', rock: '岩石',
+  sand: '沙子', mud: '泥巴', ice: '冰块', fire: '火焰', smoke: '烟雾', bubble: '泡泡',
+  bubblegum: '泡泡糖', lollipop: '棒棒糖', popcorn: '爆米花', donut: '甜甜圈', pancake: '煎饼',
+  waffle: '华夫饼', french: '法式的', fries: '薯条', hotdog: '热狗', sausage: '香肠',
+  dumpling: '饺子', sushi: '寿司', steak: '牛排', salad: '沙拉', corn: '玉米',
+  potato: '土豆', tomato: '西红柿', cucumber: '黄瓜', broccoli: '西兰花', mushroom: '蘑菇',
+  pumpkin: '南瓜', cherry: '樱桃', pineapple: '菠萝', coconut: '椰子', kiwi: '猕猴桃',
+  blueberry: '蓝莓', honey: '蜂蜜', jam: '果酱', butter: '黄油', sugar: '糖', salt: '盐',
+  spoon: '勺子', fork: '叉子', knife: '刀子', straw: '吸管', bottle: '瓶子',
+  whale: '鲸鱼', dolphin: '海豚', octopus: '章鱼', crab: '螃蟹', starfish: '海星',
+  jellyfish: '水母', seal: '海豹', polar: '极地的', kangaroo: '袋鼠', koala: '考拉',
+  hippo: '河马', rhino: '犀牛', crocodile: '鳄鱼', alligator: '短吻鳄', camel: '骆驼',
+  deer: '小鹿', squirrel: '松鼠', hedgehog: '刺猬', owl: '猫头鹰', eagle: '老鹰',
+  parrot: '鹦鹉', flamingo: '火烈鸟', swan: '天鹅', peacock: '孔雀', ladybug: '瓢虫',
+  caterpillar: '毛毛虫', snail: '蜗牛', frog: '青蛙', lizard: '蜥蜴', unicorn: '独角兽',
+  monster: '小怪兽', alien: '外星人', ghost: '小幽灵', pirate: '海盗', princess: '公主',
+  prince: '王子', knight: '骑士', wizard: '魔法师', witch: '女巫', fairy: '小仙女',
+  giant: '巨人', hero: '英雄', villain: '反派', ninja: '忍者', captain: '船长/队长',
+  pilot: '飞行员', doctor: '医生', teacher: '老师', student: '学生', classmate: '同学',
+  parent: '父母', brother: '哥哥/弟弟', sister: '姐姐/妹妹', baby: '小宝宝', family: '家庭',
+  classroom: '教室', homework: '作业', desk: '课桌', chair: '椅子', pencil: '铅笔',
+  pen: '钢笔', eraser: '橡皮', ruler: '尺子', crayon: '蜡笔', backpack: '书包',
+  notebook: '笔记本', library: '图书馆', playground: '操场', slide: '滑梯', seesaw: '跷跷板',
+  pool: '游泳池', beach: '海滩', island: '小岛', mountain: '高山', hill: '小山丘',
+  volcano: '火山', cave: '山洞', castle: '城堡', bridge: '桥', tower: '高塔',
+  zoo: '动物园', farm: '农场', garden: '花园', museum: '博物馆', cinema: '电影院',
+  restaurant: '餐厅', supermarket: '超市', hospital: '医院', airport: '机场', station: '车站',
+  galaxy: '星系', universe: '宇宙', earth: '地球', mars: '火星', comet: '彗星',
+  meteor: '流星', telescope: '望远镜', satellite: '卫星', helmet: '头盔', shield: '盾牌',
+  sword: '宝剑', wand: '魔法棒', crown: '皇冠', diamond: '钻石', coin: '金币',
+  key: '钥匙', map: '地图', compass: '指南针', flashlight: '手电筒', tent: '帐篷',
+  kite: '风筝', balloon: '气球', skateboard: '滑板', scooter: '滑板车', roller: '滚轮',
+  puzzle: '拼图', block: '积木', doll: '娃娃', drum: '鼓', piano: '钢琴', violin: '小提琴',
+  flute: '长笛', trumpet: '小号', microphone: '麦克风', headphone: '耳机', screen: '屏幕',
+  computer: '电脑', phone: '手机', tablet: '平板电脑', clock: '时钟', watch: '手表',
+  mirror: '镜子', pillow: '枕头', blanket: '毯子', towel: '毛巾', toothbrush: '牙刷',
+  soap: '肥皂', shampoo: '洗发水', jacket: '夹克', coat: '外套', shirt: '衬衫',
+  pants: '裤子', dress: '连衣裙', skirt: '短裙', sock: '袜子', boot: '靴子',
+  glasses: '眼镜', scarf: '围巾', glove: '手套', pocket: '口袋', zipper: '拉链',
+  morning: '早晨', afternoon: '下午', evening: '傍晚', midnight: '午夜', weekend: '周末',
+  holiday: '假期', spring: '春天', autumn: '秋天', fall: '秋天/掉落', weather: '天气',
+  thunder: '雷声', lightning: '闪电', storm: '暴风雨', fog: '大雾', puddle: '水坑',
+  imagine: '想象', pretend: '假装', invent: '发明', discover: '发现', create: '创造',
+  collect: '收集', trade: '交换', chase: '追逐', escape: '逃跑', protect: '保护',
+  attack: '攻击', defend: '防守', dodge: '躲闪', sneaky: '悄悄的', peek: '偷看',
+  tiptoe: '踮着脚走', wiggle: '扭动', bounce: '弹跳', splash: '溅水', crash: '撞击',
+  zoom: '嗖地飞驰', whoosh: '呼啸声', ding: '叮咚声', crunch: '嘎吱嚼', munch: '大口嚼',
+  gulp: '大口喝', sip: '小口抿', sniff: '闻一闻', sneeze: '打喷嚏', yawn: '打哈欠',
+  stretch: '伸懒腰', tickle: '挠痒痒', wink: '眨眼', nod: '点头', point: '指着',
+  grab: '抓住', drop: '掉落', lift: '举起', carry: '搬运', wrap: '包起来',
+  unwrap: '拆开', fold: '折叠', cut: '剪/切', glue: '粘上', mix: '混合',
+  stir: '搅拌', pour: '倒', wash: '洗', clean: '打扫/干净', fix: '修理',
+  break: '弄坏', grow: '长大/生长', shrink: '变小', change: '改变', turn: '转身/轮到',
+  follow: '跟随', lead: '带领', race: '赛跑', pass: '传递', shoot: '射门/发射',
+  block: '挡住/积木', level: '关卡/等级', boss: '大Boss', skin: '皮肤/果皮', craft: '合成/手工',
+  mine: '挖矿/我的', survive: '生存', build: '建造', team: '团队', match: '比赛',
+  champion: '冠军', trophy: '奖杯', medal: '奖牌', secret: '秘密', mystery: '谜团',
+  wonder: '想知道', curious: '好奇的', brave: '勇敢的', kind: '善良的', polite: '有礼貌的',
+  awesome: '超棒的', fantastic: '极好的', brilliant: '聪明的/极好的', incredible: '不可思议的',
+  favorite: '最喜欢的', special: '特别的', weird: '奇特的', silly: '逗趣的', cozy: '温暖舒适的',
+  actually: '其实', really: '真的', maybe: '也许', probably: '可能', definitely: '绝对/肯定',
+  almost: '几乎', already: '已经', still: '仍然', yet: '还', ever: '曾经',
+  never: '从不', always: '总是', usually: '通常', sometimes: '有时候', often: '经常',
+  quickly: '快速地', slowly: '慢慢地', quietly: '安静地', loudly: '大声地', carefully: '小心地',
+  happily: '开心地', softly: '轻轻地', gently: '温柔地', suddenly: '突然', finally: '终于',
+  actually: '实际上', instead: '而是', though: '虽然', while: '当…时候', until: '直到',
+  during: '在…期间', without: '没有', something: '某个东西', anything: '任何东西', nothing: '没有什么',
+  everything: '所有东西', someone: '某个人', everyone: '每个人', nobody: '没有人', somewhere: '某个地方',
+  anywhere: '任何地方', everywhere: '到处',
 };
 
 const IRREGULAR = {
@@ -188,10 +267,34 @@ export function lookupWord(raw) {
       candidates.push(stem.slice(0, -1));
     }
   }
+  if (clean.endsWith('ly') && clean.length > 4) {
+    candidates.push(clean.slice(0, -2));
+    if (clean.endsWith('ily')) candidates.push(clean.slice(0, -3) + 'y');
+  }
+  if (clean.endsWith('er') && clean.length > 4) candidates.push(clean.slice(0, -2), clean.slice(0, -1));
+  if (clean.endsWith('est') && clean.length > 5) candidates.push(clean.slice(0, -3), clean.slice(0, -2));
   for (const c of candidates) {
     if (DICT[c]) return {word: clean, base: c, zh: DICT[c]};
   }
   return {word: clean, zh: null};
+}
+
+const onlineCache = new Map();
+
+export async function lookupWordOnline(word) {
+  const clean = String(word || '').trim().toLowerCase().replace(/^[^a-z']+|[^a-z']+$/g, '');
+  if (!clean) return null;
+  if (onlineCache.has(clean)) return onlineCache.get(clean);
+  try {
+    const resp = await fetch(`/api/dict?w=${encodeURIComponent(clean)}`);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const zh = typeof data?.zh === 'string' && data.zh.trim() ? data.zh.trim() : null;
+    if (zh) onlineCache.set(clean, zh);
+    return zh;
+  } catch {
+    return null;
+  }
 }
 
 export function tokenizeSentence(text) {

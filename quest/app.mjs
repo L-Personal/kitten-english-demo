@@ -1,11 +1,11 @@
 import {
   CHAT_INTERESTS, CHEST_THEMES, STEP_LABELS, applySpeechUpdate,
   buildDynamicInstructions, buildGreetingPrompt, buildHintPrompt,
-  buildSimplerPrompt, buildWordExplainPrompt, createQuestState,
+  buildSimplerPrompt, createQuestState,
 } from './engine.mjs';
 import {renderBearSvg, renderChatSvg, renderChestSvg} from './art.mjs';
 import {connectBailianRtc} from './rtc.mjs';
-import {lookupWord, speakWordSlow, tokenizeSentence} from './vocab.mjs';
+import {lookupWord, lookupWordOnline, speakWordSlow, tokenizeSentence} from './vocab.mjs';
 
 const STORAGE_KEY = 'storyquest_cfg_v1';
 const dom = Object.fromEntries([
@@ -14,7 +14,7 @@ const dom = Object.fromEntries([
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
   'btn-home', 'step-bar', 'sub-picker', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card',
   'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
-  'word-pop', 'word-pop-en', 'word-pop-zh', 'word-pop-speak', 'word-pop-ask', 'word-pop-close',
+  'word-pop', 'word-pop-en', 'word-pop-zh', 'word-pop-speak', 'word-pop-close',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
   'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools',
   'btn-simpler', 'btn-ask-hint', 'btn-new-topic',
@@ -50,17 +50,27 @@ function warmUpAudioOutput() {
   } catch {}
 }
 
+let lookupSeq = 0;
+
 function showWordLookup(rawWord, triggerBtn) {
   const info = lookupWord(rawWord);
   if (!info) return;
+  const seq = ++lookupSeq;
   activeLookupWord = info.word;
   document.querySelectorAll('.word-tap.picked').forEach(el => el.classList.remove('picked'));
   triggerBtn?.classList.add('picked');
   dom['word-pop-en'].textContent = info.base && info.base !== info.word ? `${info.word} (${info.base})` : info.word;
-  dom['word-pop-zh'].textContent = info.zh ? `意思：${info.zh}` : '点右上「问伙伴」听简单中文解释和例句';
-  dom['word-pop-ask'].hidden = !liveSession;
   dom['word-pop'].hidden = false;
   speakWordSlow(info.word);
+  if (info.zh) {
+    dom['word-pop-zh'].textContent = `意思：${info.zh}`;
+  } else {
+    dom['word-pop-zh'].textContent = '正在查释义…';
+    lookupWordOnline(info.word).then(zh => {
+      if (seq !== lookupSeq || dom['word-pop'].hidden) return;
+      dom['word-pop-zh'].textContent = zh ? `意思：${zh}` : '暂未查到中文意思，可点「读一遍」听发音';
+    });
+  }
 }
 
 function hideWordLookup() {
@@ -483,13 +493,6 @@ dom['btn-new-topic'].onclick = () => {
 dom['btn-again'].onclick = () => { if (state) openMode(state.mode); };
 dom['btn-to-chat'].onclick = () => openMode('chat');
 dom['word-pop-speak'].onclick = () => { if (activeLookupWord) speakWordSlow(activeLookupWord); };
-dom['word-pop-ask'].onclick = () => {
-  if (activeLookupWord && liveSession) {
-    playSfx('ping');
-    liveSession.askCustom(buildWordExplainPrompt(activeLookupWord, state), `正在讲解 "${activeLookupWord}"…`);
-    hideWordLookup();
-  }
-};
 dom['word-pop-close'].onclick = hideWordLookup;
 
 dom['setup-banner'].onclick = () => openModal(null);
