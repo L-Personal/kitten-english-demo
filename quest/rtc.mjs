@@ -106,11 +106,13 @@ export function createRtcEventController({
   onError,
   onMicChange,
   isRemoteAudioActive = () => false,
-  echoTailMs = ECHO_TAIL_MS,
+  waitForAudioReady = null,
+  echoTailMs = 800,
 }) {
-  let currentInstructions = instructions || '';
+  let currentInstructions = instructions;
   let initialized = false;
   let greeted = false;
+  let disposed = false;
   let aiBusy = true;
   let micRequested = false;
   let activeResponseId = null;
@@ -178,7 +180,15 @@ export function createRtcEventController({
       if (greeted) return;
       greeted = true;
       lockMicForAi('伙伴正在打招呼…');
-      for (const msg of buildGreetingEvents(currentInstructions, greetingPrompt)) sendJson(msg);
+      const fireGreeting = () => {
+        if (disposed) return;
+        for (const msg of buildGreetingEvents(currentInstructions, greetingPrompt)) sendJson(msg);
+      };
+      if (typeof waitForAudioReady === 'function') {
+        Promise.resolve(waitForAudioReady()).then(fireGreeting, fireGreeting);
+      } else {
+        fireGreeting();
+      }
       return;
     }
 
@@ -341,6 +351,7 @@ export function createRtcEventController({
       });
     },
     dispose() {
+      disposed = true;
       clearTimer();
       micRequested = false;
       setMicOpen(false);
@@ -391,11 +402,26 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
     await audioSender.replaceTrack(null);
     let trackAttached = false;
 
+    let resolveAudioReady;
+    let audioReadyDone = false;
+    const markAudioReady = () => {
+      if (audioReadyDone) return;
+      audioReadyDone = true;
+      resolveAudioReady?.();
+    };
+    const audioReadyPromise = new Promise(resolve => {
+      resolveAudioReady = resolve;
+    });
+    const audioReadyFallback = setTimeout(markAudioReady, 1800);
+
     pc.ontrack = ev => {
       if (closed || !audioEl) return;
       const remoteStream = ev.streams[0] || new MediaStream([ev.track]);
       audioEl.srcObject = remoteStream;
-      audioEl.play().catch(() => {});
+      // Wait for playback start + 550ms iOS Safari speaker warmup so the first spoken word is never clipped
+      Promise.resolve(audioEl.play?.()).catch(() => {}).finally(() => {
+        setTimeout(markAudioReady, 550);
+      });
     };
 
     let activeChannel = null;
@@ -410,6 +436,7 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
     ctrl = createRtcEventController({
       instructions,
       greetingPrompt,
+      waitForAudioReady: () => audioReadyPromise,
       setMicOpen(open) {
         if (closed) return;
         micTrack.enabled = Boolean(open);
@@ -507,6 +534,8 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
     const origClose = close;
     const closeAll = () => {
       clearTimeout(readyGuard);
+      clearTimeout(audioReadyFallback);
+      markAudioReady();
       origClose();
     };
 

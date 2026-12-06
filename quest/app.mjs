@@ -1,10 +1,11 @@
 import {
   CHAT_INTERESTS, CHEST_THEMES, STEP_LABELS, applySpeechUpdate,
   buildDynamicInstructions, buildGreetingPrompt, buildHintPrompt,
-  buildSimplerPrompt, createQuestState,
+  buildSimplerPrompt, buildWordExplainPrompt, createQuestState,
 } from './engine.mjs';
 import {renderBearSvg, renderChatSvg, renderChestSvg} from './art.mjs';
 import {connectBailianRtc} from './rtc.mjs';
+import {lookupWord, speakWordSlow, tokenizeSentence} from './vocab.mjs';
 
 const STORAGE_KEY = 'storyquest_cfg_v1';
 const dom = Object.fromEntries([
@@ -13,6 +14,7 @@ const dom = Object.fromEntries([
   'view-home', 'view-stage', 'start-bear', 'start-chest', 'start-chat',
   'btn-home', 'step-bar', 'sub-picker', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card',
   'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
+  'word-pop', 'word-pop-en', 'word-pop-zh', 'word-pop-speak', 'word-pop-ask', 'word-pop-close',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
   'topic-bar', 'input-zone', 'btn-mic', 'mic-caption', 'live-tools',
   'btn-simpler', 'btn-ask-hint', 'btn-new-topic',
@@ -32,6 +34,61 @@ let liveSession = null;
 let micOpen = false;
 let connectSeq = 0;
 let actionTimer = null;
+let activeLookupWord = '';
+
+function warmUpAudioOutput() {
+  // Play an inaudible 50ms pulse inside the tap gesture so iOS Safari wakes its speaker pipeline early
+  const ctx = ensureCtx();
+  if (!ctx) return;
+  try {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.00001, ctx.currentTime);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.05);
+  } catch {}
+}
+
+function showWordLookup(rawWord, triggerBtn) {
+  const info = lookupWord(rawWord);
+  if (!info) return;
+  activeLookupWord = info.word;
+  document.querySelectorAll('.word-tap.picked').forEach(el => el.classList.remove('picked'));
+  triggerBtn?.classList.add('picked');
+  dom['word-pop-en'].textContent = info.base && info.base !== info.word ? `${info.word} (${info.base})` : info.word;
+  dom['word-pop-zh'].textContent = info.zh ? `意思：${info.zh}` : '点右上「问伙伴」听简单中文解释和例句';
+  dom['word-pop-ask'].hidden = !liveSession;
+  dom['word-pop'].hidden = false;
+  speakWordSlow(info.word);
+}
+
+function hideWordLookup() {
+  activeLookupWord = '';
+  dom['word-pop'].hidden = true;
+  document.querySelectorAll('.word-tap.picked').forEach(el => el.classList.remove('picked'));
+}
+
+function renderClickableWords(container, text, prefix = '') {
+  container.innerHTML = '';
+  if (prefix) container.appendChild(document.createTextNode(prefix));
+  const tokens = tokenizeSentence(text);
+  for (const tok of tokens) {
+    if (tok.type === 'word') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'word-tap';
+      btn.textContent = tok.text;
+      btn.onclick = ev => {
+        ev.stopPropagation();
+        showWordLookup(tok.text, btn);
+      };
+      container.appendChild(btn);
+    } else {
+      container.appendChild(document.createTextNode(tok.text));
+    }
+  }
+}
 
 function loadConfig() {
   try {
@@ -208,7 +265,7 @@ function render() {
   renderClueBar();
   renderArt();
 
-  dom['prompt-en'].textContent = promptText;
+  renderClickableWords(dom['prompt-en'], promptText);
   dom['prompt-zh'].hidden = true;
   dom['topic-bar'].hidden = true;
 
@@ -237,7 +294,8 @@ function handleDialogueProgress(speaker, text) {
   state = res.state;
   if (res.scaffold) {
     dom['scaffold-line'].className = 'scaffold-line encourage';
-    dom['scaffold-line'].textContent = `💬 也可以试着说：${res.scaffold}`;
+    const prefix = res.heldForFullSentence ? '💬 先试着说完整句子哦：' : '💬 也可以试着说：';
+    renderClickableWords(dom['scaffold-line'], res.scaffold, prefix);
     dom['scaffold-line'].hidden = false;
   } else if (res.completeSentence) {
     dom['scaffold-line'].className = 'scaffold-line praise';
@@ -282,6 +340,7 @@ async function startLive() {
   dom['heard-line'].textContent = '';
   dom['scaffold-line'].hidden = true;
   dom['scaffold-line'].textContent = '';
+  hideWordLookup();
   dom['mic-caption'].textContent = '正在连接千问…';
   try {
     const session = await connectBailianRtc({
@@ -318,7 +377,7 @@ async function startLive() {
         if (ev.type !== 'transcript') return;
         if (ev.text) {
           promptText = ev.text;
-          dom['prompt-en'].textContent = promptText;
+          renderClickableWords(dom['prompt-en'], promptText);
         }
       },
       onError(msg) {
@@ -360,6 +419,7 @@ function openMode(mode) {
   }
   stopLive();
   ensureCtx();
+  warmUpAudioOutput();
   dom.audio.muted = false;
   dom['view-home'].hidden = true;
   dom['view-stage'].hidden = false;
@@ -422,6 +482,15 @@ dom['btn-new-topic'].onclick = () => {
 };
 dom['btn-again'].onclick = () => { if (state) openMode(state.mode); };
 dom['btn-to-chat'].onclick = () => openMode('chat');
+dom['word-pop-speak'].onclick = () => { if (activeLookupWord) speakWordSlow(activeLookupWord); };
+dom['word-pop-ask'].onclick = () => {
+  if (activeLookupWord && liveSession) {
+    playSfx('ping');
+    liveSession.askCustom(buildWordExplainPrompt(activeLookupWord, state), `正在讲解 "${activeLookupWord}"…`);
+    hideWordLookup();
+  }
+};
+dom['word-pop-close'].onclick = hideWordLookup;
 
 dom['setup-banner'].onclick = () => openModal(null);
 dom['open-settings-home'].onclick = () => openModal(null);

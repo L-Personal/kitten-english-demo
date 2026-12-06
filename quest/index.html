@@ -105,6 +105,16 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .scaffold-line[hidden]{display:none}
 .scaffold-line.encourage{background:#fff4df;border:1.5px solid #e9c279;color:#8a4f0a}
 .scaffold-line.praise{background:#e3f5ec;border:1.5px solid #86c7aa;color:#145c44}
+.word-tap{display:inline;padding:1px 2px;margin:0;border-radius:6px;color:inherit;font:inherit;line-height:inherit;text-decoration:underline dotted #8db6a8;text-underline-offset:4px;cursor:pointer}
+.word-tap:active,.word-tap.picked{background:#d7efe5;color:#0e4738}
+.word-pop{width:100%;padding:10px 12px;border-radius:14px;background:#fffef8;border:1.5px solid #d9cfa8;box-shadow:0 6px 18px #1f352d14;display:grid;gap:6px;text-align:left;animation:popIn .2s ease both}
+.word-pop[hidden]{display:none}
+.word-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.word-pop-en{font-size:16.5px;font-weight:800;color:var(--green);min-width:0;overflow-wrap:anywhere}
+.word-pop-zh{font-size:14.5px;font-weight:700;color:var(--ink)}
+.word-pop-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.word-pop-btn{min-height:30px;padding:0 10px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:12px;font-weight:750;white-space:nowrap;flex-shrink:0}
+.word-pop-close{width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:700;flex-shrink:0}
 .mic-caption{font-size:12.5px;font-weight:750;color:var(--muted)}
 .heard-line{font-size:12.5px;font-weight:700;color:#2b6a58;background:#e4f3ec;border-radius:10px;padding:4px 10px;justify-self:center;max-width:100%;overflow-wrap:anywhere}
 .heard-line[hidden]{display:none}
@@ -269,6 +279,18 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
         <p class="scaffold-line" id="scaffold-line" hidden></p>
         <p class="prompt-en" id="prompt-en" lang="en"></p>
         <p class="prompt-zh" id="prompt-zh"></p>
+      </div>
+
+      <div class="word-pop" id="word-pop" hidden role="region" aria-label="点词翻译">
+        <div class="word-pop-head">
+          <span class="word-pop-en" id="word-pop-en"></span>
+          <div class="word-pop-actions">
+            <button class="word-pop-btn" id="word-pop-speak" type="button">🔊 读一遍</button>
+            <button class="word-pop-btn" id="word-pop-ask" type="button">问伙伴</button>
+            <button class="word-pop-close" id="word-pop-close" type="button" aria-label="关闭查词">×</button>
+          </div>
+        </div>
+        <div class="word-pop-zh" id="word-pop-zh"></div>
       </div>
 
       <div class="live-error" id="live-error" hidden role="alert">

@@ -182,6 +182,7 @@ export function createQuestState(mode, opts = {}) {
     adaptiveTier: initialTier,
     sentenceStreak: 0,
     shortStreak: 0,
+    nudgedThisStep: false,
     lastScaffold: null,
     lastWasComplete: false,
   };
@@ -255,10 +256,11 @@ export function buildDynamicInstructions(state) {
     'STRICTLY FORBIDDEN: NEVER tell the child to repeat exact scripted sentences or parrot canned phrases. NEVER say "step 1", "step 2", "step 3", stage numbers, or bracket tags.',
     'HOW TO GUIDE NATURALLY: Instead of commanding exact words to repeat, lead the conversation actively with curiosity, playful teasing, and real open or A-or-B questions that pull the child forward!',
     tierGuidance(tier),
-    state.lastScaffold
-      ? `GENTLE RECAST: The child just gave a short word or Chinese. Celebrate their idea warmly, naturally model the full English expression ("${state.lastScaffold}") inside your own natural response, and smoothly ask an engaging next question.`
-      : 'If the child responds with a single word or Chinese, understand warmly, echo their idea in natural English without scolding, and ask a lively follow-up question.',
-  ].join(' ');
+    'FULL-SENTENCE FIRST RULE (VERY IMPORTANT): When the child only says a single word, half a sentence, or Chinese when they could try a full short sentence (for example just "big", "color", "pizza", or "猫"), DO NOT immediately reveal the clue, answer, or jump to the next step on the first try! Instead: (1) warmly praise their idea, (2) playfully encourage them to put it into a complete short English sentence first (you may naturally hint at how to phrase it), and promise to open the clue or answer right after they try! HOWEVER, if they just tried a second time right after your encouragement (even if still imperfect), celebrate their effort warmly and immediately give the answer and move the story forward so they never feel stuck.',
+    state.nudgedThisStep && state.lastScaffold
+      ? `CURRENT STATE: You are gently waiting for the child to try expressing "${state.lastScaffold}" as a full sentence—as soon as they try on this next turn, cheer warmly and immediately reveal the clue or answer!`
+      : '',
+  ].filter(Boolean).join(' ');
 
   if (state.mode === 'chest') {
     const t = state.treasure;
@@ -310,15 +312,16 @@ export function buildDynamicInstructions(state) {
 }
 
 export function buildGreetingPrompt(state) {
+  const lead = 'Start with a warm unhurried "Hey there!" and a tiny breath so nothing gets clipped, then ';
   if (state.mode === 'chest') {
     const theme = CHEST_THEMES[state.treasure.theme];
-    return `Start the mystery box game warmly! Knock on the box, tell the child you hid ${theme.categoryEn} inside, give ONE tiny intriguing teaser without spoiling it, and ask what they want to know first (never say "Say: ..."). Remember: NEVER reveal "${state.treasure.en}".`;
+    return `${lead}knock on the mystery box, tell the child you hid ${theme.categoryEn} inside, give ONE tiny intriguing teaser without spoiling it, and ask what they want to know first. Remember: NEVER reveal "${state.treasure.en}".`;
   }
-  if (state.mode === 'bear') return state.scenario.opening;
+  if (state.mode === 'bear') return `${lead}${state.scenario.opening}`;
   if (state.interest.id === 'free') {
-    return 'Greet the child warmly as Sunny the puppy! Ask a friendly, easy question to find out what they love doing most today—like playing games, watching cartoons, sports, or yummy food? (Never say "Say: ...".)';
+    return `${lead}greet the child warmly as Sunny the puppy! Ask a friendly, easy question to find out what they love doing most today—like playing games, cartoons, sports, or yummy food?`;
   }
-  return `Greet the child cheerfully as Sunny the puppy! Show genuine excitement that they picked "${state.interest.en}", and ask ONE super easy, specific starter question about it (no "Say: ..." commands).`;
+  return `${lead}greet the child cheerfully as Sunny the puppy! Show genuine excitement that they picked "${state.interest.en}", and ask ONE super easy, specific starter question about it.`;
 }
 
 export function buildSimplerPrompt(state) {
@@ -339,10 +342,19 @@ export function buildHintPrompt(state) {
   return 'The child paused and wants a gentle idea. Warmly offer 2 super easy, fun choices they could talk about right now in simple English!';
 }
 
+export function buildWordExplainPrompt(word, state) {
+  const safeWord = String(word || '').replace(/[^a-zA-Z'-]/g, '');
+  return [
+    `The child tapped the English word "${safeWord}" because they do not know what it means.`,
+    `Warmly explain "${safeWord}" in ONE very short Chinese meaning plus ONE tiny easy English example sentence (under 8 words), then gently invite them right back into the game!`,
+    state?.mode === 'chest' ? `Remember: NEVER reveal the secret treasure "${state.treasure.en}"!` : '',
+  ].filter(Boolean).join(' ');
+}
+
 // CRITICAL: Only process CHILD utterances (speaker === 'user') to advance game state.
 export function applySpeechUpdate(state, {speaker, text}) {
   if (!state || !text || speaker !== 'user') {
-    return {state, sfx: null, animation: null, promptChanged: false, scaffold: null, completeSentence: false};
+    return {state, sfx: null, animation: null, promptChanged: false, scaffold: null, completeSentence: false, heldForFullSentence: false};
   }
   const speech = analyzeChildSpeech(text);
   const next = {
@@ -353,6 +365,7 @@ export function applySpeechUpdate(state, {speaker, text}) {
   let sfx = null;
   let animation = null;
   let promptChanged = false;
+  let heldForFullSentence = false;
   const matched = {};
   next.turns += 1;
 
@@ -372,6 +385,40 @@ export function applySpeechUpdate(state, {speaker, text}) {
     }
   }
   if (next.adaptiveTier !== prevTier) promptChanged = true;
+
+  // If child only said a fragment/single word/Chinese on the first try of this step,
+  // hold back advancing for ONE turn to warmly encourage a complete sentence first!
+  const shouldHold = !speech.complete && !next.nudgedThisStep && !next.won;
+  if (shouldHold) {
+    // Detect what they meant so the scaffold matches their intent, without unlocking yet
+    if (next.mode === 'bear') {
+      if (next.step === 0) matched.food = FOODS.find(f => matchesAny(text, f.keys));
+      else if (next.step === 1) matched.drink = DRINKS.find(d => matchesAny(text, d.keys));
+    } else if (next.mode === 'chest') {
+      if (matchesAny(text, next.treasure.keys)) matched.guessed = true;
+      else if (matchesAny(text, ['big', 'small', 'size', 'tall', 'short', 'long', 'round', 'look', '大', '小', '外形', '样子'])) matched.clue = 'look';
+      else if (matchesAny(text, ['color', 'colour', 'taste', 'sweet', 'where', '颜色', '味道', '在哪'])) matched.clue = 'color';
+      else if (matchesAny(text, ['sound', 'say', 'do', 'eat', 'use', 'play', '声音', '叫', '怎么'])) matched.clue = 'trait';
+    }
+    next.nudgedThisStep = true;
+    heldForFullSentence = true;
+    sfx = 'ping';
+    const scaffold = buildSentenceScaffold(state, text, matched);
+    next.lastScaffold = scaffold;
+    promptChanged = true;
+    return {
+      state: next,
+      sfx,
+      animation: null,
+      promptChanged,
+      scaffold,
+      completeSentence: false,
+      heldForFullSentence: true,
+    };
+  }
+
+  // Child spoke a complete sentence OR retried after a gentle nudge -> advance and celebrate!
+  next.nudgedThisStep = false;
 
   if (next.mode === 'bear' && !next.won) {
     if (next.step === 0) {
