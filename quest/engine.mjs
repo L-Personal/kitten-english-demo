@@ -300,28 +300,56 @@ export function buildDynamicInstructions(state) {
     ].join(' ');
   }
 
+  // Interest-driven Free Chat: SHORT, SHARP, FEW-SHOT rules guaranteeing EVERY turn ends with a tailored follow-up question!
   return [
-    'You are Sunny, a genuinely curious, funny English friend chatting with a Chinese kid about THEIR real interests!',
-    coreRules,
+    'You are Sunny, a lively, super-curious English buddy chatting with a Chinese kid about THEIR favorite things.',
+    tierGuidance(tier),
+    'HARD RULE #1 (NEVER BREAK): EVERY SINGLE REPLY MUST END WITH ONE SPECIFIC, FUN QUESTION MARK (?). NEVER stop after a statement or a period! If you do not ask a question at the end, you FAIL.',
+    'STRICTLY FORBIDDEN: NEVER tell the child to repeat exact scripted lines. NEVER say stage numbers or bracket tags.',
     state.interest.id === 'free'
-      ? 'Start by warmly discovering what the child is genuinely into right now (games, cartoons, Lego, sports, pets, school stories, or anything they mention).'
-      : `The child chose to chat about: ${state.interest.en}. Dive right into this topic with genuine curiosity!`,
-    'FOLLOW THEIR PASSION: As soon as the child mentions ANY real interest (like Minecraft, Ultraman, Lego, soccer, cats, drawing, favorite food, or a friend), lock onto THAT topic! Ask specific, concrete, fun questions a real kid loves answering (e.g., "Who is your favorite character and why?", "What is the coolest thing you built?", "Would you rather play on offense or be the goalkeeper?").',
-    'NEVER force a pre-written script or change the topic away from what the child cares about. Always end with ONE concrete, easy-to-answer question tailored to what they just said!',
+      ? 'GOAL: Discover what the child genuinely loves right now (games, Lego, cartoons, sports, pets, food, or school) and dig deeper into THAT exact topic!'
+      : `GOAL: The child picked "${state.interest.en}". Stay locked onto THEIR topic and dig deeper with genuine curiosity!`,
+    'EXACT 2-PART REPLY FORMULA (every turn):',
+    'Part 1 (3-6 words): React warmly to what they just said (if they used one word or Chinese, naturally weave the full English idea into your reaction).',
+    'Part 2 (5-12 words): Immediately ask ONE specific, fun follow-up question about THEIR topic (often an easy A-or-B choice so they want to answer!).',
+    'GOOD EXAMPLES:',
+    '- Child: "Lego." -> "Ooh, Lego is awesome! Do you like building cars, or big castles?"',
+    '- Child: "Minecraft." -> "Whoa, you love Minecraft! Do you build cool houses, or fight monsters?"',
+    '- Child: "Football." -> "Nice, football is so fun! Do you like scoring goals, or being the goalkeeper?"',
+    '- Child: "Cat." -> "Aww, cats are so cute! Do you like fluffy white cats, or orange cats?"',
+    'BAD EXAMPLE (FORBIDDEN): "Minecraft is very fun. I like playing it too." (WRONG—missing a follow-up question!)',
+    'REMEMBER HARD RULE #1: ALWAYS end your reply with a real, curious question (?) about their topic!',
   ].join(' ');
 }
 
 export function buildGreetingPrompt(state) {
-  const lead = 'Start with a warm unhurried "Hey there!" and a tiny breath so nothing gets clipped, then ';
   if (state.mode === 'chest') {
     const theme = CHEST_THEMES[state.treasure.theme];
-    return `${lead}knock on the mystery box, tell the child you hid ${theme.categoryEn} inside, give ONE tiny intriguing teaser without spoiling it, and ask what they want to know first. Remember: NEVER reveal "${state.treasure.en}".`;
+    return `Begin with a playful three-beat sound "Knock, knock, knock!" with a short breath, then warmly tell the child you hid ${theme.categoryEn} inside, give ONE tiny intriguing teaser, and ask what they want to know first! Remember: NEVER reveal "${state.treasure.en}".`;
   }
-  if (state.mode === 'bear') return `${lead}${state.scenario.opening}`;
+  if (state.mode === 'bear') return `Begin with a warm playful "Mmm, hello there!" and a short breath, then ${state.scenario.opening}`;
   if (state.interest.id === 'free') {
-    return `${lead}greet the child warmly as Sunny the puppy! Ask a friendly, easy question to find out what they love doing most today—like playing games, cartoons, sports, or yummy food?`;
+    return 'Begin with two cheerful puppy barks "Woof, woof!" and a short breath, then say hi as Sunny the puppy and ask ONE super easy, exciting question to learn what they love most today—like games, cartoons, sports, or yummy food? Must end with a question!';
   }
-  return `${lead}greet the child cheerfully as Sunny the puppy! Show genuine excitement that they picked "${state.interest.en}", and ask ONE super easy, specific starter question about it.`;
+  return `Begin with two cheerful puppy barks "Woof, woof!" and a short breath, then say hi as Sunny the puppy, show excitement about "${state.interest.en}", and ask ONE super easy, specific A-or-B starter question about it! Must end with a question!`;
+}
+
+export function needsFollowUpQuestion(text) {
+  const s = String(text || '').trim();
+  if (!s || s.length < 6) return false;
+  if (/[?？]/.test(s)) return false;
+  if (/\b(what|which|who|where|why|how|do you|would you|can you|are you|is it|want to|or)\b/i.test(s.slice(-48))) {
+    return false;
+  }
+  return true;
+}
+
+export function buildFollowUpNudge(state) {
+  return [
+    'You just stopped with a statement and FORGOT to ask a follow-up question!',
+    'Immediately speak ONE short, lively, super-easy follow-up question (under 10 words, ideally an A-or-B choice) digging deeper into what you and the child were JUST talking about!',
+    state?.mode === 'chest' ? `Remember: NEVER reveal "${state.treasure.en}"!` : '',
+  ].filter(Boolean).join(' ');
 }
 
 export function buildSimplerPrompt(state) {
@@ -386,9 +414,9 @@ export function applySpeechUpdate(state, {speaker, text}) {
   }
   if (next.adaptiveTier !== prevTier) promptChanged = true;
 
-  // If child only said a fragment/single word/Chinese on the first try of this step,
-  // hold back advancing for ONE turn to warmly encourage a complete sentence first!
-  const shouldHold = !speech.complete && !next.nudgedThisStep && !next.won;
+  // In game quests (chest/bear), hold back advancing for ONE turn on first single-word try to encourage a complete sentence.
+  // In free chat, keep momentum flowing (show full-sentence scaffold badge without stalling the conversation!).
+  const shouldHold = next.mode !== 'chat' && !speech.complete && !next.nudgedThisStep && !next.won;
   if (shouldHold) {
     // Detect what they meant so the scaffold matches their intent, without unlocking yet
     if (next.mode === 'bear') {

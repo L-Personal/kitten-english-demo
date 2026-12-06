@@ -1,7 +1,7 @@
 import {
   CHAT_INTERESTS, CHEST_THEMES, STEP_LABELS, applySpeechUpdate,
-  buildDynamicInstructions, buildGreetingPrompt, buildHintPrompt,
-  buildSimplerPrompt, createQuestState,
+  buildDynamicInstructions, buildFollowUpNudge, buildGreetingPrompt, buildHintPrompt,
+  buildSimplerPrompt, createQuestState, needsFollowUpQuestion,
 } from './engine.mjs';
 import {renderBearSvg, renderChatSvg, renderChestSvg} from './art.mjs';
 import {connectBailianRtc} from './rtc.mjs';
@@ -35,6 +35,8 @@ let micOpen = false;
 let connectSeq = 0;
 let actionTimer = null;
 let activeLookupWord = '';
+let autoFollowUpUsed = false;
+let followUpTimer = null;
 
 function warmUpAudioOutput() {
   // Play an inaudible 50ms pulse inside the tap gesture so iOS Safari wakes its speaker pipeline early
@@ -333,6 +335,8 @@ function handleDialogueProgress(speaker, text) {
 function stopLive() {
   connectSeq += 1;
   clearTimeout(actionTimer);
+  clearTimeout(followUpTimer);
+  autoFollowUpUsed = false;
   if (liveSession) {
     liveSession.close();
     liveSession = null;
@@ -375,10 +379,28 @@ async function startLive() {
         micOpen = Boolean(open);
         dom['btn-mic'].dataset.active = String(micOpen);
       },
+      onConnectedAudioReady() {
+        if (!state || mySeq !== connectSeq) return;
+        // Soft chime wakes the iOS hardware audio DAC cleanly right before the AI speaks word 1
+        playTone([[523.25, 0, 0.09, 0.06], [659.25, 0.07, 0.12, 0.06]], 'sine');
+      },
+      onAiTurnDone(finalText) {
+        if (!state || mySeq !== connectSeq || state.mode !== 'chat' || !liveSession) return;
+        if (!autoFollowUpUsed && needsFollowUpQuestion(finalText)) {
+          autoFollowUpUsed = true;
+          clearTimeout(followUpTimer);
+          followUpTimer = setTimeout(() => {
+            if (!state || mySeq !== connectSeq || !liveSession || micOpen) return;
+            liveSession.askCustom(buildFollowUpNudge(state), '伙伴还想问你一句…');
+          }, 900);
+        }
+      },
       onEvent(ev) {
         if (!state || mySeq !== connectSeq) return;
         dom['live-error'].hidden = true;
         if (ev.type === 'heard' && ev.text) {
+          autoFollowUpUsed = false;
+          clearTimeout(followUpTimer);
           dom['heard-line'].textContent = `我听到了：${ev.text}`;
           dom['heard-line'].hidden = false;
           handleDialogueProgress('user', ev.text);

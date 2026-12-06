@@ -105,6 +105,7 @@ export function createRtcEventController({
   onEvent,
   onError,
   onMicChange,
+  onAiTurnDone,
   isRemoteAudioActive = () => false,
   waitForAudioReady = null,
   echoTailMs = 800,
@@ -241,6 +242,7 @@ export function createRtcEventController({
       const clean = stripAnyTags(full);
       lastTranscript = clean || lastTranscript;
       onEvent?.({type: 'transcript', text: clean, done: true});
+      if (clean) onAiTurnDone?.(clean);
       return;
     }
 
@@ -359,7 +361,7 @@ export function createRtcEventController({
   };
 }
 
-export async function connectBailianRtc({relayUrl, passcode, instructions, greetingPrompt, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError, onMicChange}) {
+export async function connectBailianRtc({relayUrl, passcode, instructions, greetingPrompt, model = DEFAULT_MODEL, audioEl, onEvent, onPhase, onError, onMicChange, onAiTurnDone, onConnectedAudioReady}) {
   const url = String(relayUrl || '').trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url)) throw new Error('请先在模型设置里填写正确的 FC 转发地址');
 
@@ -404,23 +406,35 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
 
     let resolveAudioReady;
     let audioReadyDone = false;
+    let remoteTrackStarted = false;
+    let peerConnected = false;
+    let warmupTimer = null;
     const markAudioReady = () => {
       if (audioReadyDone) return;
       audioReadyDone = true;
+      if (warmupTimer) { clearTimeout(warmupTimer); warmupTimer = null; }
       resolveAudioReady?.();
+    };
+    const maybeStartWarmup = () => {
+      if (audioReadyDone || warmupTimer) return;
+      if (remoteTrackStarted && peerConnected) {
+        onConnectedAudioReady?.();
+        // Wait 650ms AFTER both ICE/DTLS connected AND audioEl.play() started so iOS speaker pipeline never clips word 1
+        warmupTimer = setTimeout(markAudioReady, 650);
+      }
     };
     const audioReadyPromise = new Promise(resolve => {
       resolveAudioReady = resolve;
     });
-    const audioReadyFallback = setTimeout(markAudioReady, 1800);
+    const audioReadyFallback = setTimeout(markAudioReady, 2600);
 
     pc.ontrack = ev => {
       if (closed || !audioEl) return;
       const remoteStream = ev.streams[0] || new MediaStream([ev.track]);
       audioEl.srcObject = remoteStream;
-      // Wait for playback start + 550ms iOS Safari speaker warmup so the first spoken word is never clipped
       Promise.resolve(audioEl.play?.()).catch(() => {}).finally(() => {
-        setTimeout(markAudioReady, 550);
+        remoteTrackStarted = true;
+        maybeStartWarmup();
       });
     };
 
@@ -450,6 +464,7 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
       onEvent,
       onError,
       onMicChange,
+      onAiTurnDone,
     });
 
     let gotSession = false;
@@ -462,6 +477,8 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
         try { evt = JSON.parse(data); } catch { return; }
         if (evt.type === 'session.created') {
           gotSession = true;
+          peerConnected = true;
+          maybeStartWarmup();
           if (!trackAttached) {
             trackAttached = true;
             // Attach track while muted (micTrack.enabled === false) so RTP negotiates without leaking echo
@@ -475,12 +492,18 @@ export async function connectBailianRtc({relayUrl, passcode, instructions, greet
     attachChannel(pc.createDataChannel('oai-events'));
     pc.ondatachannel = ev => attachChannel(ev.channel);
 
-    pc.onconnectionstatechange = () => {
+    const checkConnected = () => {
       if (closed || !pc) return;
+      if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        peerConnected = true;
+        maybeStartWarmup();
+      }
       if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
         onError?.('语音通道断开，请点重新连接');
       }
     };
+    pc.onconnectionstatechange = checkConnected;
+    pc.oniceconnectionstatechange = checkConnected;
 
     onPhase?.('connecting', '正在连接千问实时语音…');
     const offer = await pc.createOffer({offerToReceiveAudio: true, offerToReceiveVideo: false});
