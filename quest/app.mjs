@@ -1,9 +1,9 @@
 import {
-  ADVENTURES, CHAT_INTERESTS, CHEST_THEMES, STEP_LABELS, applySpeechUpdate,
+  CHAT_INTERESTS, CHEST_THEMES, ESCAPE_MISSIONS, STEP_LABELS, applySpeechUpdate,
   buildDynamicInstructions, buildFollowUpNudge, buildGreetingPrompt, buildHintPrompt,
-  buildSimplerPrompt, createQuestState, needsFollowUpQuestion,
+  buildSimplerPrompt, createQuestState, isRepeatedUtterance, needsFollowUpQuestion,
 } from './engine.mjs';
-import {renderAdventureSvg, renderChatSvg, renderChestSvg} from './art.mjs';
+import {renderChatSvg, renderChestSvg, renderEscapeSvg} from './art.mjs';
 import {connectBailianRtc} from './rtc.mjs';
 import {lookupWord, lookupWordOnline, playWordAudio, tokenizeSentence} from './vocab.mjs';
 
@@ -11,8 +11,8 @@ const STORAGE_KEY = 'storyquest_cfg_v1';
 const dom = Object.fromEntries([
   'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
   'setup-banner', 'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
-  'view-home', 'view-stage', 'start-adventure', 'start-chest', 'start-chat',
-  'btn-home', 'step-bar', 'sub-picker', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card',
+  'view-home', 'view-stage', 'start-escape', 'start-chest', 'start-chat',
+  'btn-home', 'step-bar', 'sub-picker', 'mission-goal', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card',
   'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
   'word-pop', 'word-pop-en', 'word-pop-zh', 'word-pop-speak', 'word-pop-close',
   'live-error', 'live-error-text', 'btn-retry-live', 'btn-fix-settings',
@@ -26,9 +26,9 @@ let state = null;
 let promptText = '';
 let currentPhase = 'listening';
 let pendingMode = null;
-const lastPicked = {adventure: null, chest: null, chat: null};
+const lastPicked = {escape: null, chest: null, chat: null};
 let selectedChestTheme = 'all';
-let selectedAdventureId = 'random';
+let selectedMissionId = 'random';
 let selectedChatInterest = 'free';
 let audioCtx = null;
 let liveSession = null;
@@ -38,6 +38,7 @@ let actionTimer = null;
 let activeLookupWord = '';
 let autoFollowUpUsed = false;
 let followUpTimer = null;
+let lastAiText = '';
 
 function warmUpAudioOutput() {
   // Play an inaudible 50ms pulse inside the tap gesture so iOS Safari wakes its speaker pipeline early
@@ -217,13 +218,13 @@ function renderSubPicker() {
   dom['sub-picker'].innerHTML = '';
   const items = state.mode === 'chest'
     ? [{id: 'all', label: '🎲 全部'}, ...Object.values(CHEST_THEMES).map(t => ({id: t.id, label: t.label}))]
-    : state.mode === 'adventure'
-      ? [{id: 'random', label: '🎲 随机'}, ...ADVENTURES.map(a => ({id: a.id, label: a.label}))]
+    : state.mode === 'escape'
+      ? [{id: 'random', label: '🎲 随机'}, ...ESCAPE_MISSIONS.map(m => ({id: m.id, label: m.label}))]
       : CHAT_INTERESTS.map(i => ({id: i.id, label: i.label}));
   const current = state.mode === 'chest'
     ? selectedChestTheme
-    : state.mode === 'adventure'
-      ? selectedAdventureId
+    : state.mode === 'escape'
+      ? selectedMissionId
       : selectedChatInterest;
   for (const item of items) {
     const btn = document.createElement('button');
@@ -235,9 +236,9 @@ function renderSubPicker() {
       if (state.mode === 'chest') {
         selectedChestTheme = item.id;
         openMode('chest');
-      } else if (state.mode === 'adventure') {
-        selectedAdventureId = item.id;
-        openMode('adventure');
+      } else if (state.mode === 'escape') {
+        selectedMissionId = item.id;
+        openMode('escape');
       } else {
         selectedChatInterest = item.id;
         openMode('chat');
@@ -249,7 +250,30 @@ function renderSubPicker() {
 }
 
 function renderClueBar() {
-  if (!state || state.mode !== 'chest' || !state.unlocked.length) {
+  if (!state) {
+    dom['clue-bar'].hidden = true;
+    dom['clue-bar'].innerHTML = '';
+    return;
+  }
+  if (state.mode === 'escape') {
+    if (!state.solved?.length) {
+      dom['clue-bar'].hidden = true;
+      dom['clue-bar'].innerHTML = '';
+      return;
+    }
+    dom['clue-bar'].innerHTML = '';
+    for (const pid of state.solved) {
+      const p = state.mission.puzzles.find(x => x.id === pid);
+      if (!p) continue;
+      const b = document.createElement('span');
+      b.className = 'clue-badge';
+      b.textContent = p.badge;
+      dom['clue-bar'].appendChild(b);
+    }
+    dom['clue-bar'].hidden = false;
+    return;
+  }
+  if (state.mode !== 'chest' || !state.unlocked.length) {
     dom['clue-bar'].hidden = true;
     dom['clue-bar'].innerHTML = '';
     return;
@@ -273,8 +297,8 @@ function renderClueBar() {
 
 function renderArt() {
   if (!state) return;
-  dom['orb-art'].innerHTML = state.mode === 'adventure'
-    ? renderAdventureSvg(state, currentPhase)
+  dom['orb-art'].innerHTML = state.mode === 'escape'
+    ? renderEscapeSvg(state, currentPhase)
     : state.mode === 'chest'
       ? renderChestSvg(state, currentPhase)
       : renderChatSvg(state, currentPhase);
@@ -284,6 +308,12 @@ function render() {
   if (!state) return;
   renderStepBar();
   renderSubPicker();
+  if (state.mode === 'escape') {
+    dom['mission-goal'].textContent = state.mission.goalZh;
+    dom['mission-goal'].hidden = false;
+  } else {
+    dom['mission-goal'].hidden = true;
+  }
   renderClueBar();
   renderArt();
 
@@ -347,6 +377,7 @@ function stopLive() {
   clearTimeout(actionTimer);
   clearTimeout(followUpTimer);
   autoFollowUpUsed = false;
+  lastAiText = '';
   if (liveSession) {
     liveSession.close();
     liveSession = null;
@@ -395,8 +426,19 @@ async function startLive() {
         playTone([[523.25, 0, 0.09, 0.06], [659.25, 0.07, 0.12, 0.06]], 'sine');
       },
       onAiTurnDone(finalText) {
-        if (!state || mySeq !== connectSeq || (state.mode !== 'chat' && state.mode !== 'adventure') || state.won || !liveSession) return;
-        if (!autoFollowUpUsed && needsFollowUpQuestion(finalText)) {
+        if (!state || mySeq !== connectSeq || state.won || !liveSession) return;
+        const aiRepeated = Boolean(lastAiText && isRepeatedUtterance(lastAiText, finalText));
+        lastAiText = finalText;
+        if (aiRepeated && !autoFollowUpUsed) {
+          autoFollowUpUsed = true;
+          clearTimeout(followUpTimer);
+          followUpTimer = setTimeout(() => {
+            if (!state || mySeq !== connectSeq || !liveSession || micOpen) return;
+            liveSession.askCustom(buildSimplerPrompt(state), '换个更简单的说法…');
+          }, 900);
+          return;
+        }
+        if ((state.mode === 'chat' || state.mode === 'escape') && !autoFollowUpUsed && needsFollowUpQuestion(finalText)) {
           autoFollowUpUsed = true;
           clearTimeout(followUpTimer);
           followUpTimer = setTimeout(() => {
@@ -469,11 +511,11 @@ function openMode(mode) {
     lastId: lastPicked[mode],
     difficulty: cfg.difficulty,
     theme: selectedChestTheme,
-    adventureId: selectedAdventureId,
+    missionId: selectedMissionId,
     interest: selectedChatInterest,
   });
-  lastPicked[mode] = mode === 'adventure' ? state.adventure.id : (mode === 'chest' ? state.treasure.id : state.interest.id);
-  dom['btn-new-topic'].textContent = mode === 'chest' ? '🎲 换个宝藏' : (mode === 'adventure' ? '🎲 换个剧本' : '🎲 重开聊');
+  lastPicked[mode] = mode === 'escape' ? state.mission.id : (mode === 'chest' ? state.treasure.id : state.interest.id);
+  dom['btn-new-topic'].textContent = mode === 'chest' ? '🎲 换个宝藏' : (mode === 'escape' ? '🎲 换个密室' : '🎲 重开聊');
   promptText = '正在连接伙伴…';
   currentPhase = 'connecting';
   render();
@@ -489,7 +531,7 @@ function goHome() {
   syncSettingsUi();
 }
 
-dom['start-adventure'].onclick = () => openMode('adventure');
+dom['start-escape'].onclick = () => openMode('escape');
 dom['start-chest'].onclick = () => openMode('chest');
 dom['start-chat'].onclick = () => openMode('chat');
 dom['btn-home'].onclick = goHome;

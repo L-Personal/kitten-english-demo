@@ -100,47 +100,199 @@ export const CHAT_INTERESTS = [
   {id: 'food', label: '🍕 美食/宠物', en: 'favorite yummy foods, snacks, or cute pets'},
 ];
 
-export const ADVENTURES = [
+// 6 real, concrete Escape Room puzzle missions.
+// Every mission has 1 clear goal + 3 interlocking logic/riddle/trivia puzzles with deterministic solutions.
+export const ESCAPE_MISSIONS = [
   {
-    id: 'mars',
-    label: '🚀 火星救援',
-    opening: 'Begin with a playful countdown "Three, two, one, whoosh!" and a short breath, then tell the child our spaceship just landed on Mars with a broken engine, and a funny green alien is peeking from behind a red rock—ask: should we wave hello to the alien, or hide behind the rocket?',
-    setting: 'Mars Rescue Mission: our rocket broke on Mars and a quirky green alien holds a glowing magic battery.',
+    id: 'attic',
+    label: '🏰 魔法阁楼',
+    goalZh: '🎯 逃出魔法阁楼：解开 3 道机关开门',
+    puzzles: [
+      {
+        id: 'key',
+        badge: '🔑 铜钥匙',
+        prompt: 'The heavy attic door is locked! A note on a sleeping cat gives a real riddle for where the key is hidden: "I have four legs, I cannot walk, and I hold your dinner." Ask the child where to look for the key!',
+        answerEn: 'table',
+        hintEn: 'People sit around it to eat dinner in the kitchen or dining room!',
+        keys: ['table', 'desk', 'dining table', '桌子', '餐桌', '桌'],
+      },
+      {
+        id: 'light',
+        badge: '🔦 手电筒',
+        prompt: 'Awesome! They found the key under the table and opened the dark cupboard—but it is pitch black inside! On the shelf are a spoon, a flashlight, and a pillow. Ask which tool we should grab to see inside the dark cupboard!',
+        answerEn: 'flashlight',
+        hintEn: 'It shines a bright beam of light in the dark—starts with F!',
+        keys: ['flashlight', 'torch', 'light', 'lamp', '手电', '手电筒', '灯'],
+      },
+      {
+        id: 'code',
+        badge: '🔢 密码6',
+        prompt: 'Click! The flashlight shines on the secret door code riddle: "Count the legs of ONE spider, then minus TWO!" Ask the child what secret number opens the attic door!',
+        answerEn: 'six',
+        hintEn: 'A spider has 8 legs. What is 8 minus 2?',
+        keys: ['six', '6', '六'],
+      },
+    ],
   },
   {
-    id: 'dino_island',
-    label: '🦖 恐龙岛',
-    opening: 'Begin with a playful stomp "Stomp, stomp, boom!" and a short breath, then tell the child we just found a giant glowing dinosaur egg on Dino Island, and a baby T-Rex is sniffing around—ask: should we share a snack with the baby T-Rex, or tiptoe into the secret cave?',
-    setting: 'Dino Island Escape: exploring an island with friendly and silly dinosaurs while searching for a lost time-compass.',
+    id: 'rocket',
+    label: '🚀 修复火箭',
+    goalZh: '🎯 修复太空火箭：集齐 3 个部件升空',
+    puzzles: [
+      {
+        id: 'wire',
+        badge: '🩹 修好电线',
+        prompt: 'Our rocket broke on Mars! A loose wire snapped in half. In the toolbox we have sticky tape, a banana, and a hat. Ask which item can fix the broken wire!',
+        answerEn: 'tape',
+        hintEn: 'It is sticky and holds broken pieces together—starts with T!',
+        keys: ['tape', 'sticky tape', 'glue', '胶带', '透明胶', '胶水'],
+      },
+      {
+        id: 'button',
+        badge: '🟠 橙色按钮',
+        prompt: 'Zzzap! Wire fixed! Now the control panel has red, blue, and orange buttons. The screen riddle says: "Mix RED and YELLOW—press THAT color button!" Ask which color button to press!',
+        answerEn: 'orange',
+        hintEn: 'It is the same color as a carrot or a pumpkin!',
+        keys: ['orange', '橙', '橙色', '橘', '橘色'],
+      },
+      {
+        id: 'launch',
+        badge: '🚀 密码9',
+        prompt: 'Engine roaring! One last launch code before blastoff: "What number comes right BEFORE ten?" Ask the child to call out the launch number!',
+        answerEn: 'nine',
+        hintEn: 'Count up: seven, eight, ..., ten! Which number is missing?',
+        keys: ['nine', '9', '九'],
+      },
+    ],
   },
   {
-    id: 'candy_castle',
-    label: '🏰 糖果城堡',
-    opening: 'Begin with a cheerful chime "Ding, ding, welcome!" and a short breath, then tell the child we are standing outside a giant Candy Castle whose chocolate door is locked by a sleepy marshmallow dragon—ask: should we tickle the dragon with a feather, or bake it a giant cookie?',
-    setting: 'Magic Candy Castle: unlocking the chocolate gate past a goofy marshmallow dragon to reach the ice-cream crown.',
+    id: 'pirate',
+    label: '🌊 海盗沉船',
+    goalZh: '🎯 打开海盗密室：破解 3 道船长机关',
+    puzzles: [
+      {
+        id: 'clock',
+        badge: '⏰ 时钟暗格',
+        prompt: 'Inside the sunken pirate ship, Captain Goldbeard left a riddle for the hidden switch: "I have hands and a face, and I tell you the time!" Ask what object in the cabin we should tap!',
+        answerEn: 'clock',
+        hintEn: 'It goes tick-tock on the wall and shows hours and minutes!',
+        keys: ['clock', 'watch', '时钟', '钟', '表', '手表'],
+      },
+      {
+        id: 'gem',
+        badge: '💎 蓝宝石',
+        prompt: 'Click! A secret gem tray slides out with a red, green, and blue gem! The pirate map says: "Turn the gem that is the color of the deep ocean and the sunny sky!" Ask which color gem to turn!',
+        answerEn: 'blue',
+        hintEn: 'Look up at a clear sunny sky—what color is it?',
+        keys: ['blue', '蓝', '蓝色'],
+      },
+      {
+        id: 'magic_word',
+        badge: '🦜 礼貌口令',
+        prompt: 'A funny pirate parrot holds the treasure chest key! It squawks: "I only give the key when you say the polite magic word when asking for something!" Ask what polite English word to say to the parrot!',
+        answerEn: 'please',
+        hintEn: 'When you want something politely, you say "May I have the key, ...?"',
+        keys: ['please', 'thank', 'thanks', '请', '谢谢'],
+      },
+    ],
   },
   {
-    id: 'deep_sea',
-    label: '🌊 深海寻宝',
-    opening: 'Begin with bubbly sounds "Bloop, bloop, splash!" and a short breath, then tell the child our yellow submarine just spotted a shiny pirate chest on the ocean floor, guarded by a giggly purple octopus—ask: should we play hide-and-seek with the octopus, or flash our submarine lights?',
-    setting: 'Deep Sea Treasure Dive: piloting a yellow submarine to win a sunken treasure chest from a playful purple octopus.',
+    id: 'dino_museum',
+    label: '🦖 恐龙密馆',
+    goalZh: '🎯 走出恐龙博物馆：破解 3 道展厅谜题',
+    puzzles: [
+      {
+        id: 'leaves',
+        badge: '🌿 喂饱恐龙',
+        prompt: 'At night in the Dino Museum, a friendly long-neck dinosaur blocks the exit because it is hungry! On the cart are green leaves, a shoe, and a soccer ball. Ask what we should feed the plant-eating dinosaur!',
+        answerEn: 'leaves',
+        hintEn: 'Long-neck dinosaurs eat green things that grow on tall trees!',
+        keys: ['leaf', 'leaves', 'tree', 'plant', 'grass', '树叶', '叶子', '草'],
+      },
+      {
+        id: 'bone',
+        badge: '🦴 补全化石',
+        prompt: 'Munch munch! The dinosaur steps aside! Next, the T-Rex skeleton is missing one piece. The sign riddle says: "I am hard and white inside your body, and dogs love to chew me!" Ask what piece is missing!',
+        answerEn: 'bone',
+        hintEn: 'Starts with B—a skeleton is made of lots of these white pieces!',
+        keys: ['bone', 'bones', 'tooth', 'teeth', '骨头', '化石', '牙齿'],
+      },
+      {
+        id: 'eyes',
+        badge: '🔢 密码4',
+        prompt: 'Snap! The skeleton shines and opens the keypad! Final museum door riddle: "How many eyes do TWO dinosaurs have altogether?" Ask the child for the exit code!',
+        answerEn: 'four',
+        hintEn: 'One dinosaur has 2 eyes. So 2 plus 2 equals...?',
+        keys: ['four', '4', '四'],
+      },
+    ],
   },
   {
-    id: 'robot_park',
-    label: '🤖 机器人乐园',
-    opening: 'Begin with playful robot sounds "Beep, boop, whir!" and a short breath, then tell the child a silly robot in the amusement park just made the Ferris wheel fly into the clouds—ask: should we chase it with a jetpack, or call a giant helper robot?',
-    setting: 'Runaway Robot Park: stopping a goofy dancing robot from flying the amusement park rides away.',
+    id: 'candy_factory',
+    label: '🍫 糖果工厂',
+    goalZh: '🎯 做出黄金巧克力：完成 3 步配方解密',
+    puzzles: [
+      {
+        id: 'milk',
+        badge: '🥛 鲜牛奶',
+        prompt: 'To leave the locked Chocolate Factory, we must make one Golden Chocolate! First ingredient riddle: "I am white, I come from cows, and you drink me at breakfast!" Ask what to pour in first!',
+        answerEn: 'milk',
+        hintEn: 'Cows make this yummy white drink—starts with M!',
+        keys: ['milk', 'cream', '牛奶', '奶'],
+      },
+      {
+        id: 'heat',
+        badge: '🔥 加热融化',
+        prompt: 'Splash! Now the chocolate block is frozen rock-hard! To melt it into smooth liquid, should we put it on warm fire or cold ice? Ask which one melts chocolate!',
+        answerEn: 'fire',
+        hintEn: 'Does something HOT or something COLD melt chocolate?',
+        keys: ['fire', 'hot', 'heat', 'warm', 'oven', '火', '热', '加热'],
+      },
+      {
+        id: 'shape',
+        badge: '🔺 三角模具',
+        prompt: 'Melted and golden! Last step: pick the right mold! The recipe says: "Choose the shape that has THREE straight sides!" Ask which shape to pick!',
+        answerEn: 'triangle',
+        hintEn: 'A pizza slice has this 3-sided shape—starts with T!',
+        keys: ['triangle', '三角形', '三角'],
+      },
+    ],
   },
   {
-    id: 'tiny_hero',
-    label: '🦸 缩小人危机',
-    opening: 'Begin with a funny shrink sound "Zip, zap, pop!" and a short breath, then tell the child a magic ray just shrank us to the size of ants on top of a huge bedroom desk—ask: should we ride a toy race car down the ramp, or glide on a paper airplane?',
-    setting: 'Shrunk to Ant Size: tiny heroes crossing a giant bedroom to press the grow-big button.',
+    id: 'robot_lab',
+    label: '🤖 重启机器人',
+    goalZh: '🎯 唤醒小机器人：修复 3 项核心系统',
+    puzzles: [
+      {
+        id: 'battery',
+        badge: '🔋 能量电池',
+        prompt: 'Little robot Beep-Boop ran out of power and fell asleep! On the desk are a battery, an umbrella, and a fork. Ask which thing gives a robot power!',
+        answerEn: 'battery',
+        hintEn: 'Toys and remote controls need this inside to turn on—starts with B!',
+        keys: ['battery', 'batteries', 'power', 'charge', 'charger', '电池', '充电'],
+      },
+      {
+        id: 'opposite',
+        badge: '👁 校准镜头',
+        prompt: 'Beep! Power on! Now the robot camera test asks a word puzzle: "What is the opposite of BIG?" Ask the child to tell the robot the opposite word!',
+        answerEn: 'small',
+        hintEn: 'An elephant is big, and an ant is...?',
+        keys: ['small', 'little', 'tiny', '小'],
+      },
+      {
+        id: 'sound',
+        badge: '🐶 语音唤醒',
+        prompt: 'Camera clear! Final voice lock on the robot: "Which friendly pet barks Woof-Woof and wags its tail?" Ask the child to say the password animal!',
+        answerEn: 'dog',
+        hintEn: 'It is a cute furry pet that says Woof—starts with D!',
+        keys: ['dog', 'puppy', 'doggy', '狗', '小狗'],
+      },
+    ],
   },
 ];
 
 export const STEP_LABELS = {
-  adventure: ['⚡ 遇险', '🛠 破关', '🏆 凯旋'],
+  escape: ['🔑 机关 1', '🔦 机关 2', '🏆 破门'],
   chest: ['📏 外形', '🎨 颜色', '🔊 习性'],
   chat: ['👋 聊兴趣', '💬 深聊', '🌟 默契'],
 };
@@ -173,18 +325,25 @@ export function analyzeChildSpeech(text) {
   return {kind, complete, wordCount, hasChinese, raw};
 }
 
+export function normalizeUtterance(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, ' ').trim();
+}
+
+export function isRepeatedUtterance(prev, curr) {
+  const a = normalizeUtterance(prev);
+  const b = normalizeUtterance(curr);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a))) return true;
+  return false;
+}
+
 export function buildSentenceScaffold(state, text, matched = {}) {
   const lower = String(text || '').toLowerCase();
-  if (state.mode === 'adventure') {
-    if (/\bhide\b|藏/.test(lower)) return 'Let us hide behind the rock!';
-    if (/\bwave\b|\bhello\b|打招呼/.test(lower)) return 'Let us wave hello to it!';
-    if (/\bjump\b|跳/.test(lower)) return 'Let us jump over it!';
-    if (/\brun\b|跑/.test(lower)) return 'Let us run really fast!';
-    if (/\bfly\b|飞/.test(lower)) return 'Let us fly up high!';
-    if (/\bsnack\b|\bcookie\b|\bfood\b|饼干|吃/.test(lower)) return 'Let us share a yummy snack!';
-    const cleanWord = (String(text || '').match(/[a-zA-Z]+/g) || [])[0];
-    if (cleanWord) return `Let us try ${cleanWord.toLowerCase()} right now!`;
-    return 'I have a super cool idea!';
+  if (state.mode === 'escape') {
+    const puzzle = state.mission.puzzles[Math.min(state.step, state.mission.puzzles.length - 1)];
+    if (matched.solved && puzzle) return `I think the answer is ${puzzle.answerEn}!`;
+    return puzzle ? `Is it ${puzzle.answerEn}?` : 'Let us open the door!';
   }
   if (state.mode === 'chest') {
     if (matched.guessed) return `Is it a ${state.treasure.en}?`;
@@ -218,6 +377,9 @@ export function createQuestState(mode, opts = {}) {
     sentenceStreak: 0,
     shortStreak: 0,
     nudgedThisStep: false,
+    lastUserText: '',
+    userRepeated: false,
+    stepAttempts: 0,
     lastScaffold: null,
     lastWasComplete: false,
   };
@@ -237,16 +399,17 @@ export function createQuestState(mode, opts = {}) {
       turns: 0,
     };
   }
-  if (mode === 'adventure') {
-    const picked = opts.adventureId && opts.adventureId !== 'random'
-      ? ADVENTURES.find(a => a.id === opts.adventureId)
+  if (mode === 'escape') {
+    const picked = opts.missionId && opts.missionId !== 'random'
+      ? ESCAPE_MISSIONS.find(m => m.id === opts.missionId)
       : null;
-    const adventure = picked || pickRandom(ADVENTURES, opts.adventureIndex, opts.lastId);
+    const mission = picked || pickRandom(ESCAPE_MISSIONS, opts.missionIndex, opts.lastId);
     return {
       ...base,
-      mode: 'adventure',
-      adventureFilter: opts.adventureId || 'random',
-      adventure,
+      mode: 'escape',
+      missionFilter: opts.missionId || 'random',
+      mission,
+      solved: [],
       step: 0,
       action: 'idle',
       won: false,
@@ -288,14 +451,18 @@ function tierGuidance(tier) {
 
 export function buildDynamicInstructions(state) {
   const tier = resolveDifficultyTier(state.difficulty, state.adaptiveTier);
+  const antiLoopRule = state.userRepeated
+    ? 'ANTI-LOOP OVERRIDE (URGENT): The child JUST repeated the same words as last turn! NEVER repeat your previous question or phrasing! Immediately respond warmly, briefly explain what they need in a totally different super-simple way (or give an unmistakable playful hint), and ask a BRAND-NEW differently worded question so the loop breaks immediately!'
+    : 'ANTI-LOOP RULE: NEVER ask the exact same question twice in a row. If the child repeats themselves or gets stuck, immediately rephrase completely and give a fresh concrete hint!';
+
   const coreRules = [
-    'ROLE: You are a warm, clever, enthusiastic English playmate and guide—NEVER a robotic drill sergeant.',
+    'ROLE: You are a warm, clever, enthusiastic English playmate and puzzle guide—NEVER a robotic drill sergeant.',
     'STRICTLY FORBIDDEN: NEVER tell the child to repeat exact scripted sentences or parrot canned phrases. NEVER say "step 1", "step 2", "step 3", stage numbers, or bracket tags.',
-    'HOW TO GUIDE NATURALLY: Instead of commanding exact words to repeat, lead the conversation actively with curiosity, playful teasing, and real open or A-or-B questions that pull the child forward!',
+    antiLoopRule,
     tierGuidance(tier),
-    'FULL-SENTENCE FIRST RULE (VERY IMPORTANT): When the child only says a single word, half a sentence, or Chinese when they could try a full short sentence (for example just "big", "color", "pizza", or "猫"), DO NOT immediately reveal the clue, answer, or jump to the next step on the first try! Instead: (1) warmly praise their idea, (2) playfully encourage them to put it into a complete short English sentence first (you may naturally hint at how to phrase it), and promise to open the clue or answer right after they try! HOWEVER, if they just tried a second time right after your encouragement (even if still imperfect), celebrate their effort warmly and immediately give the answer and move the story forward so they never feel stuck.',
+    'FULL-SENTENCE FIRST RULE: On the FIRST try of a puzzle or clue, if the child only says a single word or Chinese, warmly praise their idea and playfully invite them to say it as a short complete English sentence before unlocking it. On their SECOND try (or if they repeated themselves), IMMEDIATELY celebrate, unlock the item/clue, and move to the next puzzle so they NEVER loop or get stuck!',
     state.nudgedThisStep && state.lastScaffold
-      ? `CURRENT STATE: You are gently waiting for the child to try expressing "${state.lastScaffold}" as a full sentence—as soon as they try on this next turn, cheer warmly and immediately reveal the clue or answer!`
+      ? `CURRENT STATE: Waiting for the child to try expressing "${state.lastScaffold}" as a full sentence—as soon as they speak next, cheer and IMMEDIATELY unlock and advance!`
       : '',
   ].filter(Boolean).join(' ');
 
@@ -325,35 +492,37 @@ export function buildDynamicInstructions(state) {
     ].join(' ');
   }
 
-  if (state.mode === 'adventure') {
-    const adv = state.adventure;
+  if (state.mode === 'escape') {
+    const m = state.mission;
     if (state.won) {
       return [
-        `You are the excited Story Adventure narrator! The child JUST completed the "${adv.setting}" mission!`,
+        `You are the Escape Room host! The child JUST solved all 3 real puzzles and escaped "${m.label}"!`,
         tierGuidance(tier),
-        'HARD RULE #1: Celebrate their brilliant teamwork with sound effects, award them a fun imaginary hero badge, and end with an exciting question asking what wild adventure they want next (?)!',
+        'Cheer wildly with sound effects! Celebrate their smart detective brain and ask which escape room they want to crack next (?)!',
       ].join(' ');
     }
+    const cur = m.puzzles[Math.min(state.step, m.puzzles.length - 1)];
+    const solvedBadges = state.solved.map(id => m.puzzles.find(p => p.id === id)?.badge).filter(Boolean);
     return [
-      `You are an energetic, funny Choose-Your-Own-Adventure narrator running: ${adv.setting}`,
-      tierGuidance(tier),
-      'HARD RULE #1 (NEVER BREAK): EVERY SINGLE REPLY MUST END WITH AN EXCITING QUESTION (?) offering a fun twist or A-or-B cliffhanger choice (or inviting their own crazy idea)! NEVER end with a flat statement!',
-      'STRICTLY FORBIDDEN: NEVER tell the child to repeat exact scripted lines. NEVER say "step 1", "step 2", "step 3", or bracket tags.',
-      'FULL-SENTENCE FIRST RULE: On the FIRST try of an act, if the child only says a single word or Chinese, warmly cheer their idea and playfully ask them to say their plan in a short complete English sentence before you make the magic happen! On their next try (even if imperfect), immediately act out their wild idea with sound effects!',
-      `CURRENT ACT (${state.step + 1} of 3):`,
-      state.step === 0
-        ? '- Act 1 (Crisis): Act out whatever they chose with hilarious energy, create a sudden funny twist/obstacle, and end with a tense A-or-B question!'
-        : state.step === 1
-          ? '- Act 2 (Breakthrough): Act out their clever move overcoming the obstacle, bring them right to the final treasure/escape door with ONE last thrilling choice question!'
-          : '- Act 3 (Grand Finale): Act out their epic winning move, cheer wildly with sound effects, and ask what silly thing to do to celebrate!',
-      'GOOD EXAMPLE: Child says "Use a banana!" -> "WHOA! You throw a slippery banana and the robot slips—WHOOSH! Now the giant red button is glowing! Should we jump on it, or toss a shoe at it?"',
+      `You are the focused, witty Escape Room Puzzle Master running "${m.label}".`,
+      coreRules,
+      `MISSION GOAL: ${m.goalZh}`,
+      `ALREADY SOLVED (${solvedBadges.length}/3): ${solvedBadges.join(', ') || 'none yet'}.`,
+      `CURRENT REAL PUZZLE TO SOLVE RIGHT NOW: ${cur.prompt}`,
+      `EXACT SECRET SOLUTION: "${cur.answerEn}" (NEVER give away "${cur.answerEn}" directly unless they fail twice!).`,
+      `HELPFUL HINT IF THEY GUESS WRONG OR PAUSE: ${cur.hintEn}`,
+      'CRITICAL PUZZLE RULES:',
+      '- Stay 100% locked onto THIS concrete puzzle! NEVER invent random unrelated A-or-B choices or drift off-topic.',
+      '- If the child guesses wrong, laugh warmly, tell them why that item/number did not unlock the mechanism, give a clearer hint toward the real answer, and ask them to try again (?)!',
+      '- As soon as the child gets the right answer, cheer ("Click! Unlocked!"), celebrate what just opened, and IMMEDIATELY introduce the next real puzzle!',
     ].join(' ');
   }
 
-  // Interest-driven Free Chat: SHORT, SHARP, FEW-SHOT rules guaranteeing EVERY turn ends with a tailored follow-up question!
+  // Interest-driven Free Chat: SHORT, SHARP, FEW-SHOT rules + anti-loop protection!
   return [
     'You are Sunny, a lively, super-curious English buddy chatting with a Chinese kid about THEIR favorite things.',
     tierGuidance(tier),
+    antiLoopRule,
     'HARD RULE #1 (NEVER BREAK): EVERY SINGLE REPLY MUST END WITH ONE SPECIFIC, FUN QUESTION MARK (?). NEVER stop after a statement or a period! If you do not ask a question at the end, you FAIL.',
     'STRICTLY FORBIDDEN: NEVER tell the child to repeat exact scripted lines. NEVER say stage numbers or bracket tags.',
     state.interest.id === 'free'
@@ -377,7 +546,10 @@ export function buildGreetingPrompt(state) {
     const theme = CHEST_THEMES[state.treasure.theme];
     return `Begin with a playful three-beat sound "Knock, knock, knock!" with a short breath, then warmly tell the child you hid ${theme.categoryEn} inside, give ONE tiny intriguing teaser, and ask what they want to know first! Remember: NEVER reveal "${state.treasure.en}".`;
   }
-  if (state.mode === 'adventure') return state.adventure.opening;
+  if (state.mode === 'escape') {
+    const p0 = state.mission.puzzles[0];
+    return `Begin with a dramatic lock sound "Clank, clank!" and a short breath, then set the escape room scene in 1 exciting short sentence and present Puzzle #1 clearly: ${p0.prompt} Remember: NEVER say the answer "${p0.answerEn}"!`;
+  }
   if (state.interest.id === 'free') {
     return 'Begin with two cheerful puppy barks "Woof, woof!" and a short breath, then say hi as Sunny the puppy and ask ONE super easy, exciting question to learn what they love most today—like games, cartoons, sports, or yummy food? Must end with a question!';
   }
@@ -403,12 +575,17 @@ export function buildFollowUpNudge(state) {
 }
 
 export function buildSimplerPrompt(state) {
+  const secret = state.mode === 'chest'
+    ? `Remember: NEVER reveal the secret answer "${state.treasure.en}"!`
+    : state.mode === 'escape' && !state.won
+      ? `Remember: NEVER reveal the puzzle answer "${state.mission.puzzles[Math.min(state.step, 2)].answerEn}"!`
+      : '';
   return [
     'THE CHILD DID NOT UNDERSTAND YOUR LAST MESSAGE.',
-    'Do NOT continue randomly! Immediately slow way down:',
+    'Do NOT repeat the same words! Immediately slow way down:',
     '1) Briefly explain the key idea in ONE super short, gentle Chinese hint (under 10 Chinese characters),',
-    '2) Then re-ask your question in ultra-simple, slow English (under 6 easy words) with two super clear choices so the child immediately understands and can answer!',
-    state.mode === 'chest' ? `Remember: NEVER reveal the secret answer "${state.treasure.en}"!` : '',
+    '2) Then re-ask your question in ultra-simple, slow English (under 6 easy words) so the child immediately understands and can answer!',
+    secret,
   ].filter(Boolean).join(' ');
 }
 
@@ -416,6 +593,10 @@ export function buildHintPrompt(state) {
   if (state.mode === 'chest') {
     const t = state.treasure;
     return `Give the child ONE helpful, fun extra clue about the secret ${CHEST_THEMES[t.theme].categoryEn} (using simple English about "${t.look}", "${t.color}", or "${t.trait}") WITHOUT revealing "${t.en}", and ask what they think it might be!`;
+  }
+  if (state.mode === 'escape' && !state.won) {
+    const cur = state.mission.puzzles[Math.min(state.step, state.mission.puzzles.length - 1)];
+    return `Give the child a super clear, fun extra hint for this puzzle: "${cur.hintEn}" WITHOUT saying "${cur.answerEn}", and ask them to take a guess!`;
   }
   return 'The child paused and wants a gentle idea. Warmly offer 2 super easy, fun choices they could talk about right now in simple English!';
 }
@@ -435,17 +616,22 @@ export function applySpeechUpdate(state, {speaker, text}) {
     return {state, sfx: null, animation: null, promptChanged: false, scaffold: null, completeSentence: false, heldForFullSentence: false};
   }
   const speech = analyzeChildSpeech(text);
+  const repeated = isRepeatedUtterance(state.lastUserText, text);
   const next = {
     ...state,
     unlocked: state.unlocked ? [...state.unlocked] : undefined,
+    solved: state.solved ? [...state.solved] : undefined,
     lastWasComplete: speech.complete,
+    lastUserText: text,
+    userRepeated: repeated,
   };
   let sfx = null;
   let animation = null;
-  let promptChanged = false;
+  let promptChanged = repeated !== state.userRepeated;
   let heldForFullSentence = false;
   const matched = {};
   next.turns += 1;
+  next.stepAttempts = (state.stepAttempts || 0) + 1;
 
   const prevTier = next.adaptiveTier;
   if (speech.complete) {
@@ -464,11 +650,20 @@ export function applySpeechUpdate(state, {speaker, text}) {
   }
   if (next.adaptiveTier !== prevTier) promptChanged = true;
 
-  // In game quests (chest/bear), hold back advancing for ONE turn on first single-word try to encourage a complete sentence.
-  // In free chat, keep momentum flowing (show full-sentence scaffold badge without stalling the conversation!).
-  const shouldHold = next.mode !== 'chat' && !speech.complete && !next.nudgedThisStep && !next.won;
+  // For Escape Room: check if the child actually solved the current real puzzle first!
+  const escapeSolvedNow = next.mode === 'escape' && !next.won
+    && matchesAny(text, next.mission.puzzles[Math.min(next.step, next.mission.puzzles.length - 1)].keys);
+
+  // Hold back ONLY on first single-word try when the child did NOT just repeat themselves (prevents infinite loops!)
+  // For Escape Room, only hold if they actually got the right answer (or guessed close) on a 1-word reply.
+  const canHold = next.mode === 'chest'
+    ? true
+    : (next.mode === 'escape' ? escapeSolvedNow : false);
+  const shouldHold = canHold && !repeated && !speech.complete && !next.nudgedThisStep && !next.won;
   if (shouldHold) {
-    if (next.mode === 'chest') {
+    if (next.mode === 'escape') {
+      matched.solved = true;
+    } else if (next.mode === 'chest') {
       if (matchesAny(text, next.treasure.keys)) matched.guessed = true;
       else if (matchesAny(text, ['big', 'small', 'size', 'tall', 'short', 'long', 'round', 'look', '大', '小', '外形', '样子'])) matched.clue = 'look';
       else if (matchesAny(text, ['color', 'colour', 'taste', 'sweet', 'where', '颜色', '味道', '在哪'])) matched.clue = 'color';
@@ -491,22 +686,33 @@ export function applySpeechUpdate(state, {speaker, text}) {
     };
   }
 
-  // Child spoke a complete sentence OR retried after a gentle nudge -> advance and celebrate!
+  // Child spoke a complete sentence, retried, or repeated -> NEVER loop!
   next.nudgedThisStep = false;
 
-  if (next.mode === 'adventure' && !next.won) {
-    next.step = Math.min(3, next.step + 1);
-    if (next.step >= 3) {
-      next.won = true;
-      next.action = 'win';
-      sfx = 'win';
-      animation = 'win';
+  if (next.mode === 'escape' && !next.won) {
+    const cur = next.mission.puzzles[Math.min(next.step, next.mission.puzzles.length - 1)];
+    // Unlock when child solves the real puzzle (or after 3 failed tries / repeated stuck loop so kids never get frustrated)
+    if (escapeSolvedNow || (repeated && next.stepAttempts >= 2) || next.stepAttempts >= 3) {
+      matched.solved = true;
+      if (!next.solved.includes(cur.id)) next.solved.push(cur.id);
+      next.step = next.solved.length;
+      next.stepAttempts = 0;
+      if (next.step >= next.mission.puzzles.length) {
+        next.won = true;
+        next.action = 'win';
+        sfx = 'win';
+        animation = 'win';
+      } else {
+        next.action = 'unlock';
+        sfx = 'unlock';
+        animation = 'unlock';
+      }
+      promptChanged = true;
     } else {
-      next.action = 'advance';
-      sfx = 'unlock';
-      animation = 'advance';
+      // Wrong guess on real puzzle -> stay on puzzle, give fresh hint
+      sfx = 'ping';
+      promptChanged = true;
     }
-    promptChanged = true;
   } else if (next.mode === 'chest' && !next.won) {
     const t = next.treasure;
     if (matchesAny(text, t.keys)) {

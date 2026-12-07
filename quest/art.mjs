@@ -3,91 +3,78 @@
 // - Story Adventure (6 interactive sci-fi / fantasy quests with 3-act visual scenes)
 // - Interest Chat (expressive Sunny puppy)
 
-export function renderAdventureSvg(s, phase = 'listening') {
-  const id = s.adventure?.id || 'mars';
+export function renderEscapeSvg(s, phase = 'listening') {
+  const id = s.mission?.id || 'attic';
   const win = s.won || s.step >= 3;
-  const actionCls = win ? 'anim-bounce' : (s.action === 'advance' ? 'anim-happy' : (phase === 'speaking' ? 'anim-happy' : 'anim-float'));
+  const actionCls = win ? 'anim-bounce' : (s.action === 'unlock' ? 'anim-wiggle' : (phase === 'speaking' ? 'anim-happy' : 'anim-float'));
+
+  const dots = [0, 1, 2].map(i => {
+    const x = 52 + i * 26;
+    const ok = win || i < (s.solved?.length || 0);
+    return ok
+      ? `<g class="anim-pop"><circle cx="${x}" cy="136" r="8" fill="#1a5c4b"/><path d="M${x - 3} 136l2.5 2.5 4.5-4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`
+      : `<circle cx="${x}" cy="136" r="7" fill="#e8e2d2" stroke="#9a9382" stroke-width="1.8"/>`;
+  }).join('');
 
   const trophy = win
     ? `<g class="anim-pop">
         <path d="M22 24l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#e09a1e"/>
         <path d="M134 26l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#1a5c4b"/>
-        <circle cx="122" cy="118" r="18" fill="#f5c623" stroke="#8f5a08" stroke-width="2.4"/>
-        <path d="M115 118l5 5 10-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
       </g>`
     : '';
 
   let scene = '';
-  if (id === 'mars') {
+  if (id === 'rocket') {
     scene = `
-      <circle cx="118" cy="40" r="16" fill="#e87a5d" stroke="#8a3a22" stroke-width="2"/>
-      <circle cx="113" cy="36" r="3" fill="#cf5c40"/><circle cx="123" cy="44" r="2.5" fill="#cf5c40"/>
-      <ellipse cx="78" cy="128" rx="48" ry="12" fill="#e6a47e"/>
-      <g class="${s.step >= 1 ? 'anim-bounce' : ''}">
-        <path d="M78 34c16 16 18 38 15 56H63c-3-18-1-40 15-56z" fill="#f7f9fb" stroke="#2c4459" stroke-width="2.5"/>
-        <path d="M78 34c7 7 10 14 12 20H66c2-6 5-13 12-20z" fill="#e05344"/>
-        <circle cx="78" cy="64" r="8" fill="#64c1f0" stroke="#2c4459" stroke-width="2"/>
-        <polygon points="63,76 49,92 63,90" fill="#e05344"/>
-        <polygon points="93,76 107,92 93,90" fill="#e05344"/>
-        <polygon points="70,90 86,90 78,108" fill="#f5a623"/>
-      </g>
-      ${s.step >= 1 ? '<g class="anim-pop"><circle cx="38" cy="108" r="12" fill="#59b864" stroke="#235c2c" stroke-width="2"/><circle cx="34" cy="106" r="2.2" fill="#111"/><circle cx="42" cy="106" r="2.2" fill="#111"/><line x1="38" y1="96" x2="38" y2="89" stroke="#235c2c" stroke-width="2"/><circle cx="38" cy="88" r="2.5" fill="#f5c623"/></g>' : ''}`;
-  } else if (id === 'dino_island') {
-    scene = `
-      <ellipse cx="78" cy="128" rx="52" ry="13" fill="#77b86e"/>
-      <polygon points="104,122 124,62 142,122" fill="#8f6c53" stroke="#4f3726" stroke-width="2"/>
-      <path d="M119 68l5-10 5 10z" fill="#e05344"/>
-      <g>
-        <polygon points="56,50 62,60 51,60" fill="#e5a01d"/>
-        <polygon points="70,42 76,53 65,53" fill="#e5a01d"/>
-        <polygon points="84,48 89,58 79,57" fill="#e5a01d"/>
-        <ellipse cx="70" cy="96" rx="26" ry="22" fill="#5ca35e" stroke="#2a5c2c" stroke-width="2.5"/>
-        <circle cx="76" cy="68" r="21" fill="#5ca35e" stroke="#2a5c2c" stroke-width="2.5"/>
-        <circle cx="83" cy="63" r="3.5" fill="#111"/><circle cx="84" cy="62" r="1.2" fill="#fff"/>
-        <path d="M74 75q10 5 19 0" fill="none" stroke="#1f352d" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="118" cy="36" r="14" fill="#e87a5d" stroke="#8a3a22" stroke-width="2"/>
+      <ellipse cx="78" cy="116" rx="44" ry="10" fill="#e6a47e"/>
+      <g class="${win ? 'anim-bounce' : ''}">
+        <path d="M78 26c15 15 17 36 14 54H64c-3-18-1-39 14-54z" fill="#f7f9fb" stroke="#2c4459" stroke-width="2.4"/>
+        <path d="M78 26c6 6 9 13 11 19H67c2-6 5-13 11-19z" fill="#e05344"/>
+        <circle cx="78" cy="56" r="7.5" fill="#64c1f0" stroke="#2c4459" stroke-width="2"/>
+        <polygon points="64,68 51,83 64,81" fill="#e05344"/><polygon points="92,68 105,83 92,81" fill="#e05344"/>
+        <polygon points="71,80 85,80 78,98" fill="${s.step >= 2 ? '#f5a623' : '#ccc'}"/>
       </g>`;
-  } else if (id === 'candy_castle') {
+  } else if (id === 'dino_museum') {
     scene = `
-      <rect x="44" y="64" width="68" height="62" rx="6" fill="#f7c8d0" stroke="#8a3d52" stroke-width="2.5"/>
-      <rect x="34" y="48" width="22" height="78" rx="4" fill="#ffe0a3" stroke="#8a5a14" stroke-width="2.2"/>
-      <rect x="100" y="48" width="22" height="78" rx="4" fill="#ffe0a3" stroke="#8a5a14" stroke-width="2.2"/>
-      <polygon points="32,48 45,26 58,48" fill="#e05368" stroke="#7d2230" stroke-width="2"/>
-      <polygon points="98,48 111,26 124,48" fill="#e05368" stroke="#7d2230" stroke-width="2"/>
-      <polygon points="62,64 78,34 94,64" fill="#6ab5e8" stroke="#28587a" stroke-width="2"/>
-      <path d="M66 126V96a12 12 0 0 1 24 0v30z" fill="#7d4a26" stroke="#45240e" stroke-width="2.2"/>
-      <circle cx="78" cy="78" r="7" fill="#fff" stroke="#e05368" stroke-width="2.2"/>`;
-  } else if (id === 'deep_sea') {
+      <ellipse cx="78" cy="116" rx="46" ry="11" fill="#d8cfb8"/>
+      <polygon points="58,42 64,52 53,52" fill="#e5a01d"/><polygon points="72,36 78,46 67,46" fill="#e5a01d"/>
+      <ellipse cx="72" cy="88" rx="24" ry="20" fill="#5ca35e" stroke="#2a5c2c" stroke-width="2.4"/>
+      <circle cx="78" cy="60" r="19" fill="#5ca35e" stroke="#2a5c2c" stroke-width="2.4"/>
+      <circle cx="84" cy="56" r="3" fill="#111"/><circle cx="85" cy="55" r="1" fill="#fff"/>
+      <path d="M76 67q9 5 17 0" fill="none" stroke="#1f352d" stroke-width="2.2" stroke-linecap="round"/>`;
+  } else if (id === 'candy_factory') {
     scene = `
-      <circle cx="38" cy="40" r="6" fill="#cdeeff" stroke="#58b4e8" stroke-width="2"/>
-      <circle cx="52" cy="28" r="4" fill="#cdeeff" stroke="#58b4e8" stroke-width="1.8"/>
-      <rect x="68" y="46" width="18" height="16" rx="4" fill="#f0b83a" stroke="#7a5310" stroke-width="2"/>
-      <ellipse cx="78" cy="76" rx="34" ry="18" fill="#f0b83a" stroke="#7a5310" stroke-width="2.5"/>
-      <circle cx="64" cy="76" r="6" fill="#8cd3f5" stroke="#2d5575" stroke-width="2"/>
-      <circle cx="80" cy="76" r="6" fill="#8cd3f5" stroke="#2d5575" stroke-width="2"/>
-      <circle cx="96" cy="76" r="6" fill="#8cd3f5" stroke="#2d5575" stroke-width="2"/>
-      <circle cx="114" cy="112" r="14" fill="#c76bc7" stroke="#662766" stroke-width="2"/>
-      <circle cx="110" cy="110" r="2.2" fill="#111"/><circle cx="118" cy="110" r="2.2" fill="#111"/>`;
-  } else if (id === 'robot_park') {
+      <rect x="44" y="54" width="68" height="60" rx="8" fill="#7d4a26" stroke="#45240e" stroke-width="2.4"/>
+      <path d="M44 68q17 8 34 0t34 0" fill="none" stroke="#f5c623" stroke-width="5"/>
+      <rect x="52" y="80" width="16" height="12" rx="2" fill="#5c3214"/><rect x="72" y="80" width="16" height="12" rx="2" fill="#5c3214"/><rect x="92" y="80" width="12" height="12" rx="2" fill="#5c3214"/>
+      <polygon points="62,54 78,28 94,54" fill="#f7c8d0" stroke="#8a3d52" stroke-width="2"/>`;
+  } else if (id === 'pirate') {
     scene = `
-      <circle cx="78" cy="64" r="34" fill="none" stroke="#e09a1e" stroke-width="3.5" stroke-dasharray="6 4"/>
-      <line x1="78" y1="32" x2="78" y2="46" stroke="#35485c" stroke-width="3"/>
-      <circle cx="78" cy="30" r="4.5" fill="#e05344"/>
-      <rect x="52" y="46" width="52" height="44" rx="10" fill="#7aa8d6" stroke="#2c4459" stroke-width="2.5"/>
-      <circle cx="67" cy="64" r="5.5" fill="#fff176"/><circle cx="89" cy="64" r="5.5" fill="#fff176"/>
-      <rect x="65" y="76" width="26" height="5" rx="2.5" fill="#2c4459"/>
-      <rect x="60" y="92" width="36" height="28" rx="6" fill="#9bc0e3" stroke="#2c4459" stroke-width="2.2"/>`;
+      <path d="M36 92h84l-12 24H48z" fill="#8f5828" stroke="#4f2c0e" stroke-width="2.4"/>
+      <line x1="78" y1="30" x2="78" y2="92" stroke="#5c3614" stroke-width="4"/>
+      <path d="M78 34l34 22-34 20z" fill="#fff6e0" stroke="#5c3614" stroke-width="2"/>
+      <circle cx="78" cy="28" r="5" fill="#e05344"/>
+      <circle cx="54" cy="104" r="4" fill="#f5c623"/><circle cx="78" cy="104" r="4" fill="#f5c623"/><circle cx="102" cy="104" r="4" fill="#f5c623"/>`;
+  } else if (id === 'robot_lab') {
+    scene = `
+      <line x1="78" y1="26" x2="78" y2="40" stroke="#35485c" stroke-width="3"/>
+      <circle cx="78" cy="24" r="4.5" fill="${s.step >= 1 ? '#e05344' : '#9aa8b8'}"/>
+      <rect x="52" y="40" width="52" height="42" rx="10" fill="#7aa8d6" stroke="#2c4459" stroke-width="2.4"/>
+      <circle cx="67" cy="58" r="5" fill="${s.step >= 1 ? '#fff176' : '#526575'}"/>
+      <circle cx="89" cy="58" r="5" fill="${s.step >= 1 ? '#fff176' : '#526575'}"/>
+      <rect x="65" y="70" width="26" height="5" rx="2.5" fill="#2c4459"/>
+      <rect x="60" y="84" width="36" height="28" rx="6" fill="#9bc0e3" stroke="#2c4459" stroke-width="2.2"/>`;
   } else {
-    // tiny_hero
+    // attic door + keyhole
     scene = `
-      <rect x="30" y="96" width="96" height="30" rx="6" fill="#e8c38e" stroke="#7d521e" stroke-width="2.5"/>
-      <rect x="92" y="54" width="34" height="42" rx="4" fill="#5b8ee6" stroke="#24437a" stroke-width="2.2"/>
-      <circle cx="58" cy="72" r="15" fill="#ffe0b5" stroke="#5c3614" stroke-width="2.2"/>
-      <path d="M44 86l14-6 14 6 6 18H38z" fill="#e05344" stroke="#7d1922" stroke-width="2"/>
-      <circle cx="53" cy="70" r="2.4" fill="#111"/><circle cx="63" cy="70" r="2.4" fill="#111"/>
-      <path d="M54 77q4 4 8 0" fill="none" stroke="#3a2314" stroke-width="2" stroke-linecap="round"/>`;
+      <rect x="46" y="34" width="64" height="82" rx="10" fill="${win ? '#e8f5ee' : '#8f5828'}" stroke="#4f2c0e" stroke-width="2.8"/>
+      ${win
+        ? '<path d="M52 38h52v74H52z" fill="#fff8d6"/><path d="M78 52l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#e09a1e"/>'
+        : '<rect x="55" y="44" width="46" height="26" rx="4" fill="#a86d38" stroke="#5c3614" stroke-width="1.8"/><rect x="55" y="78" width="46" height="28" rx="4" fill="#a86d38" stroke="#5c3614" stroke-width="1.8"/><circle cx="96" cy="76" r="5" fill="#f5c623" stroke="#5c3614" stroke-width="1.8"/>'}`;
   }
 
-  return `<svg viewBox="0 0 156 156" class="${actionCls}">${scene}${trophy}</svg>`;
+  return `<svg viewBox="0 0 156 156" class="${actionCls}">${scene}${trophy}${dots}</svg>`;
 }
 
 function renderTreasureReveal(t) {

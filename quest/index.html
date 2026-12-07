@@ -98,6 +98,8 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .sub-picker[hidden]{display:none}
 .sub-chip{min-height:30px;padding:0 10px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--muted);font-size:12px;font-weight:750;white-space:nowrap}
 .sub-chip[aria-pressed=true]{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.mission-goal{font-size:13px;font-weight:800;color:#145c44;background:#e6f4ee;border:1.5px solid #9fd4be;border-radius:12px;padding:6px 12px;width:100%;text-align:center}
+.mission-goal[hidden]{display:none}
 .diff-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;width:100%;margin-bottom:14px;padding:4px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
 .diff-btn{min-height:34px;border-radius:10px;font-size:12px;font-weight:750;color:var(--muted);transition:background .15s,color .15s;white-space:nowrap}
 .diff-btn[aria-pressed=true]{background:var(--green);color:#fff}
@@ -216,20 +218,17 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
         <span class="quest-go" aria-hidden="true">›</span>
       </button>
 
-      <button class="quest-card" id="start-adventure" type="button">
+      <button class="quest-card" id="start-escape" type="button">
         <div class="quest-art bear" aria-hidden="true">
           <svg viewBox="0 0 64 64" width="58" height="58">
-            <path d="M32 8c10 10 11 24 9 35H23c-2-11-1-25 9-35z" fill="#fff" stroke="#2c4459" stroke-width="2.2"/>
-            <path d="M32 8c4 4 6 8 7 13H25c1-5 3-9 7-13z" fill="#e05344"/>
-            <circle cx="32" cy="27" r="5" fill="#64c1f0" stroke="#2c4459" stroke-width="1.8"/>
-            <polygon points="23,35 14,45 23,43" fill="#e05344"/>
-            <polygon points="41,35 50,45 41,43" fill="#e05344"/>
-            <polygon points="27,43 37,43 32,55" fill="#f5a623"/>
+            <circle cx="24" cy="24" r="12" fill="#f5c623" stroke="#7d4a10" stroke-width="2.5"/>
+            <circle cx="24" cy="24" r="5" fill="#fff6e0"/>
+            <path d="M33 32l20 20M44 43l5-5M49 48l5-5" stroke="#7d4a10" stroke-width="4.5" stroke-linecap="round"/>
           </svg>
         </div>
         <div>
-          <h2 class="quest-title">奇幻大冒险</h2>
-          <span class="tag six">6 大剧本 · 互动闯关</span>
+          <h2 class="quest-title">密室解谜</h2>
+          <span class="tag six">6 大密室 · 3 道真机关</span>
         </div>
         <span class="quest-go" aria-hidden="true">›</span>
       </button>
@@ -266,6 +265,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 
     <div class="center-stage">
       <div class="sub-picker" id="sub-picker" hidden></div>
+      <div class="mission-goal" id="mission-goal" hidden></div>
 
       <button class="orb-btn" id="orb-ring" type="button" data-phase="listening" aria-label="点一下再说一遍">
         <div id="orb-art" class="orb-svg" aria-hidden="true"></div>
