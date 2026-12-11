@@ -8,9 +8,11 @@ import {connectBailianRtc} from './rtc.mjs';
 import {lookupWord, lookupWordOnline, playWordAudio, tokenizeSentence} from './vocab.mjs';
 
 const STORAGE_KEY = 'storyquest_cfg_v1';
+const STATS_KEY = 'storyquest_stats_v1';
 const dom = Object.fromEntries([
   'open-settings-home', 'open-settings-stage', 'close-settings', 'settings-modal', 'key-box',
   'setup-banner', 'relay-url-input', 'relay-pass-input', 'save-settings', 'key-hint',
+  'home-stars', 'home-wins', 'stage-stars',
   'view-home', 'view-stage', 'start-escape', 'start-chest', 'start-chat',
   'btn-home', 'step-bar', 'sub-picker', 'mission-goal', 'clue-bar', 'orb-ring', 'orb-art', 'prompt-card',
   'heard-line', 'scaffold-line', 'prompt-en', 'prompt-zh',
@@ -102,6 +104,57 @@ function renderClickableWords(container, text, prefix = '') {
       container.appendChild(document.createTextNode(tok.text));
     }
   }
+}
+
+function loadStats() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+    return {stars: Number(raw.stars) || 0, wins: Number(raw.wins) || 0};
+  } catch {
+    return {stars: 0, wins: 0};
+  }
+}
+let stats = loadStats();
+
+function syncStatsUi(bump = false) {
+  dom['home-stars'].textContent = `⭐ ${stats.stars}`;
+  dom['home-wins'].textContent = `🏆 ${stats.wins} 关`;
+  dom['stage-stars'].textContent = `⭐ ${stats.stars}`;
+  if (bump) {
+    dom['stage-stars'].classList.remove('bump');
+    void dom['stage-stars'].offsetWidth;
+    dom['stage-stars'].classList.add('bump');
+  }
+}
+
+function awardStars(delta, label, celebrate = false) {
+  if (!delta) return;
+  stats = {stars: stats.stars + delta, wins: stats.wins + (celebrate ? 1 : 0)};
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
+  syncStatsUi(true);
+  const toast = document.createElement('div');
+  toast.className = 'reward-toast';
+  toast.textContent = label;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 1450);
+  if (celebrate) launchConfetti();
+}
+
+function launchConfetti() {
+  const layer = document.createElement('div');
+  layer.className = 'confetti-layer';
+  const colors = ['#f5c623', '#e05344', '#1a5c4b', '#58b4e8', '#ff8fb1', '#84cc16'];
+  for (let i = 0; i < 34; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'confetti-dot';
+    dot.style.left = `${Math.random() * 98}%`;
+    dot.style.background = colors[i % colors.length];
+    dot.style.animationDelay = `${(Math.random() * 0.45).toFixed(2)}s`;
+    dot.style.setProperty('--dur', `${(1.4 + Math.random() * 0.9).toFixed(2)}s`);
+    layer.appendChild(dot);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2600);
 }
 
 function loadConfig() {
@@ -267,7 +320,7 @@ function renderClueBar() {
       if (!p) continue;
       const b = document.createElement('span');
       b.className = 'clue-badge';
-      b.textContent = p.badge;
+      renderClickableWords(b, p.badge);
       dom['clue-bar'].appendChild(b);
     }
     dom['clue-bar'].hidden = false;
@@ -289,7 +342,7 @@ function renderClueBar() {
   for (const key of state.unlocked) {
     const b = document.createElement('span');
     b.className = 'clue-badge';
-    b.textContent = map[key];
+    renderClickableWords(b, map[key]);
     dom['clue-bar'].appendChild(b);
   }
   dom['clue-bar'].hidden = false;
@@ -309,7 +362,7 @@ function render() {
   renderStepBar();
   renderSubPicker();
   if (state.mode === 'escape') {
-    dom['mission-goal'].textContent = state.mission.goalZh;
+    dom['mission-goal'].textContent = state.mission.goalEn;
     dom['mission-goal'].hidden = false;
   } else {
     dom['mission-goal'].hidden = true;
@@ -337,6 +390,8 @@ function render() {
 
 function handleDialogueProgress(speaker, text) {
   if (!state || !text) return;
+  const prevStep = state.step;
+  const prevWon = state.won;
   const res = applySpeechUpdate(state, {speaker, text});
   const changed = res.state !== state && (
     res.state.step !== state.step ||
@@ -346,13 +401,19 @@ function handleDialogueProgress(speaker, text) {
   state = res.state;
   if (res.scaffold) {
     dom['scaffold-line'].className = 'scaffold-line encourage';
-    const prefix = res.heldForFullSentence ? '💬 先试着说完整句子哦：' : '💬 也可以试着说：';
-    renderClickableWords(dom['scaffold-line'], res.scaffold, prefix);
+    renderClickableWords(dom['scaffold-line'], res.scaffold, '💬 Try: ');
     dom['scaffold-line'].hidden = false;
   } else if (res.completeSentence) {
     dom['scaffold-line'].className = 'scaffold-line praise';
-    dom['scaffold-line'].textContent = '🌟 说出完整句子了，真棒！';
+    dom['scaffold-line'].textContent = '🌟 Great full sentence! +2 ⭐';
     dom['scaffold-line'].hidden = false;
+  }
+  if (state.won && !prevWon) {
+    awardStars(5, '🏆 +5 ⭐ Awesome!', true);
+  } else if (res.completeSentence) {
+    awardStars(2, '🌟 +2 ⭐ Full Sentence!');
+  } else if (state.step > prevStep) {
+    awardStars(1, '🔓 +1 ⭐ Unlocked!');
   }
   if (res.sfx) playSfx(res.sfx);
   if (res.promptChanged && liveSession) {
@@ -453,7 +514,7 @@ async function startLive() {
         if (ev.type === 'heard' && ev.text) {
           autoFollowUpUsed = false;
           clearTimeout(followUpTimer);
-          dom['heard-line'].textContent = `我听到了：${ev.text}`;
+          dom['heard-line'].textContent = `🎤 ${ev.text}`;
           dom['heard-line'].hidden = false;
           handleDialogueProgress('user', ev.text);
           return;
@@ -597,4 +658,5 @@ document.querySelectorAll('.diff-btn').forEach(btn => {
   btn.onclick = () => saveConfig({difficulty: btn.dataset.diff});
 });
 syncSettingsUi();
+syncStatsUi();
 window.addEventListener('pagehide', () => { stopLive(); });

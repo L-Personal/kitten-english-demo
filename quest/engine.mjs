@@ -29,66 +29,66 @@ export const DRINKS = [
 export const CHEST_THEMES = {
   animal: {
     id: 'animal', label: '🐾 动物', categoryEn: 'an animal',
-    stepLabels: ['📏 外形', '🎨 颜色', '🔊 习性'],
+    stepLabels: ['📏 Look', '🎨 Color', '🔊 Sound'],
     lockIcons: {look: '📏', color: '🎨', trait: '🔊'},
   },
   food: {
     id: 'food', label: '🍎 美食', categoryEn: 'a yummy food',
-    stepLabels: ['🎨 样子', '👅 味道', '🍽 吃法'],
+    stepLabels: ['🎨 Look', '👅 Taste', '🍽 Eat'],
     lockIcons: {look: '🎨', color: '👅', trait: '🍽'},
   },
   vehicle: {
     id: 'vehicle', label: '🚀 交通', categoryEn: 'a cool vehicle',
-    stepLabels: ['🎨 外观', '📍 地点', '⚡ 本领'],
+    stepLabels: ['🎨 Look', '📍 Place', '⚡ Power'],
     lockIcons: {look: '🎨', color: '📍', trait: '⚡'},
   },
   toy: {
     id: 'toy', label: '🎸 宝物', categoryEn: 'a fun thing',
-    stepLabels: ['🎨 样子', '📍 哪里见', '⚡ 怎么玩'],
+    stepLabels: ['🎨 Look', '📍 Place', '⚡ Play'],
     lockIcons: {look: '🎨', color: '📍', trait: '⚡'},
   },
 };
 
 export const TREASURES = [
-  // --- 12 Animals ---
-  {id: 'cat', theme: 'animal', en: 'cat', zh: '小猫', colorHex: '#f5c242', look: 'small and soft with whiskers', lookBadge: '软萌胡须', color: 'yellow or orange', colorBadge: '黄色', trait: 'says Meow and loves fish', traitBadge: '喵喵爱鱼', keys: ['cat', 'kitty', 'kitten', '猫', '小猫']},
-  {id: 'frog', theme: 'animal', en: 'frog', zh: '青蛙', colorHex: '#59b864', look: 'tiny with big round eyes', lookBadge: '大圆眼', color: 'bright green', colorBadge: '绿色', trait: 'jumps high and says Ribbit', traitBadge: '呱呱跳', keys: ['frog', 'toad', '青蛙', '蛙']},
-  {id: 'rabbit', theme: 'animal', en: 'rabbit', zh: '兔子', colorHex: '#f7f7f4', look: 'small with two super long ears', lookBadge: '长耳朵', color: 'snowy white', colorBadge: '白色', trait: 'hops quietly and loves carrots', traitBadge: '吃萝卜', keys: ['rabbit', 'bunny', '兔', '兔子', '小白兔']},
-  {id: 'panda', theme: 'animal', en: 'panda', zh: '大熊猫', colorHex: '#f3f4f2', look: 'big, round, and chubby', lookBadge: '胖乎乎', color: 'black and white', colorBadge: '黑白色', trait: 'lives in China and eats bamboo', traitBadge: '吃竹子', keys: ['panda', '熊猫', '大熊猫']},
-  {id: 'penguin', theme: 'animal', en: 'penguin', zh: '企鹅', colorHex: '#35485c', look: 'short bird with flippers', lookBadge: '摇摆走', color: 'black back and white tummy', colorBadge: '黑白肚', trait: 'lives on ice and swims super fast', traitBadge: '冰上游泳', keys: ['penguin', '企鹅']},
-  {id: 'dog', theme: 'animal', en: 'dog', zh: '小狗', colorHex: '#c9884a', look: 'friendly pet that wags its tail', lookBadge: '摇尾巴', color: 'warm brown', colorBadge: '棕色', trait: 'barks Woof and loves playing fetch', traitBadge: '汪汪叫', keys: ['dog', 'puppy', 'doggy', '狗', '小狗']},
-  {id: 'elephant', theme: 'animal', en: 'elephant', zh: '大象', colorHex: '#9aa8b8', look: 'huge with big ears and a long nose', lookBadge: '长鼻子', color: 'cool gray', colorBadge: '灰色', trait: 'sprays water with its trunk', traitBadge: '会喷水', keys: ['elephant', '大象', '象']},
-  {id: 'giraffe', theme: 'animal', en: 'giraffe', zh: '长颈鹿', colorHex: '#f0b849', look: 'the tallest animal with a super long neck', lookBadge: '超长脖子', color: 'yellow with brown spots', colorBadge: '斑点黄', trait: 'eats leaves from the top of tall trees', traitBadge: '吃树叶', keys: ['giraffe', '长颈鹿']},
-  {id: 'lion', theme: 'animal', en: 'lion', zh: '狮子', colorHex: '#e39b36', look: 'big cat with fluffy hair around its head', lookBadge: '大鬃毛', color: 'golden brown', colorBadge: '金棕色', trait: 'gives a loud Roar as king of the jungle', traitBadge: '大吼声', keys: ['lion', '狮子', '狮']},
-  {id: 'monkey', theme: 'animal', en: 'monkey', zh: '猴子', colorHex: '#b87643', look: 'clever with a long curly tail', lookBadge: '长尾巴', color: 'brown', colorBadge: '棕色', trait: 'swings on trees and loves bananas', traitBadge: '爬树吃蕉', keys: ['monkey', 'ape', '猴', '猴子', '小猴子']},
-  {id: 'shark', theme: 'animal', en: 'shark', zh: '鲨鱼', colorHex: '#5a82a6', look: 'big sea hunter with sharp teeth and a fin', lookBadge: '大尖牙', color: 'blue-gray', colorBadge: '蓝灰色', trait: 'swims super fast deep in the ocean', traitBadge: '海里游', keys: ['shark', '鲨鱼', '大鲨鱼']},
-  {id: 'dino', theme: 'animal', en: 'dinosaur', zh: '恐龙', colorHex: '#5ca35e', look: 'giant ancient creature with spiky back', lookBadge: '巨无霸', color: 'green', colorBadge: '绿色', trait: 'lived long ago and goes Stomp Rawr', traitBadge: '远古巨兽', keys: ['dinosaur', 'dino', 'trex', 't-rex', '恐龙', '霸王龙']},
+  // --- 12 Animals (English-only clue badges so kids read & listen to English!) ---
+  {id: 'cat', theme: 'animal', en: 'cat', zh: '小猫', colorHex: '#f5c242', look: 'small and soft with whiskers', lookBadge: 'small & soft', color: 'yellow or orange', colorBadge: 'yellow', trait: 'says Meow and loves fish', traitBadge: 'says Meow', keys: ['cat', 'kitty', 'kitten', '猫', '小猫']},
+  {id: 'frog', theme: 'animal', en: 'frog', zh: '青蛙', colorHex: '#59b864', look: 'tiny with big round eyes', lookBadge: 'tiny, big eyes', color: 'bright green', colorBadge: 'green', trait: 'jumps high and says Ribbit', traitBadge: 'jumps, Ribbit', keys: ['frog', 'toad', '青蛙', '蛙']},
+  {id: 'rabbit', theme: 'animal', en: 'rabbit', zh: '兔子', colorHex: '#f7f7f4', look: 'small with two super long ears', lookBadge: 'long ears', color: 'snowy white', colorBadge: 'white', trait: 'hops quietly and loves carrots', traitBadge: 'eats carrots', keys: ['rabbit', 'bunny', '兔', '兔子', '小白兔']},
+  {id: 'panda', theme: 'animal', en: 'panda', zh: '大熊猫', colorHex: '#f3f4f2', look: 'big, round, and chubby', lookBadge: 'big & round', color: 'black and white', colorBadge: 'black & white', trait: 'lives in China and eats bamboo', traitBadge: 'eats bamboo', keys: ['panda', '熊猫', '大熊猫']},
+  {id: 'penguin', theme: 'animal', en: 'penguin', zh: '企鹅', colorHex: '#35485c', look: 'short bird with flippers', lookBadge: 'short bird', color: 'black back and white tummy', colorBadge: 'black & white', trait: 'lives on ice and swims super fast', traitBadge: 'swims on ice', keys: ['penguin', '企鹅']},
+  {id: 'dog', theme: 'animal', en: 'dog', zh: '小狗', colorHex: '#c9884a', look: 'friendly pet that wags its tail', lookBadge: 'wags tail', color: 'warm brown', colorBadge: 'brown', trait: 'barks Woof and loves playing fetch', traitBadge: 'says Woof', keys: ['dog', 'puppy', 'doggy', '狗', '小狗']},
+  {id: 'elephant', theme: 'animal', en: 'elephant', zh: '大象', colorHex: '#9aa8b8', look: 'huge with big ears and a long nose', lookBadge: 'long nose', color: 'cool gray', colorBadge: 'gray', trait: 'sprays water with its trunk', traitBadge: 'sprays water', keys: ['elephant', '大象', '象']},
+  {id: 'giraffe', theme: 'animal', en: 'giraffe', zh: '长颈鹿', colorHex: '#f0b849', look: 'the tallest animal with a super long neck', lookBadge: 'long neck', color: 'yellow with brown spots', colorBadge: 'yellow spots', trait: 'eats leaves from the top of tall trees', traitBadge: 'eats leaves', keys: ['giraffe', '长颈鹿']},
+  {id: 'lion', theme: 'animal', en: 'lion', zh: '狮子', colorHex: '#e39b36', look: 'big cat with fluffy hair around its head', lookBadge: 'big fluffy hair', color: 'golden brown', colorBadge: 'golden', trait: 'gives a loud Roar as king of the jungle', traitBadge: 'loud Roar', keys: ['lion', '狮子', '狮']},
+  {id: 'monkey', theme: 'animal', en: 'monkey', zh: '猴子', colorHex: '#b87643', look: 'clever with a long curly tail', lookBadge: 'long tail', color: 'brown', colorBadge: 'brown', trait: 'swings on trees and loves bananas', traitBadge: 'loves bananas', keys: ['monkey', 'ape', '猴', '猴子', '小猴子']},
+  {id: 'shark', theme: 'animal', en: 'shark', zh: '鲨鱼', colorHex: '#5a82a6', look: 'big sea hunter with sharp teeth and a fin', lookBadge: 'sharp teeth', color: 'blue-gray', colorBadge: 'blue-gray', trait: 'swims super fast deep in the ocean', traitBadge: 'ocean swimmer', keys: ['shark', '鲨鱼', '大鲨鱼']},
+  {id: 'dino', theme: 'animal', en: 'dinosaur', zh: '恐龙', colorHex: '#5ca35e', look: 'giant ancient creature with spiky back', lookBadge: 'giant & spiky', color: 'green', colorBadge: 'green', trait: 'lived long ago and goes Stomp Rawr', traitBadge: 'Stomp Rawr!', keys: ['dinosaur', 'dino', 'trex', 't-rex', '恐龙', '霸王龙']},
 
   // --- 8 Yummy Foods ---
-  {id: 'pizza', theme: 'food', en: 'pizza', zh: '披萨', colorHex: '#f4c44e', look: 'round pie cut into triangles', lookBadge: '三角形', color: 'cheesy and savory', colorBadge: '芝士香', trait: 'baked hot in an oven and shared with friends', traitBadge: '烤着吃', keys: ['pizza', '披萨', '比萨']},
-  {id: 'icecream', theme: 'food', en: 'ice cream', zh: '冰淇淋', colorHex: '#ff9eb5', look: 'cold scoop on top of a crispy cone', lookBadge: '甜筒冰', color: 'very sweet and icy cold', colorBadge: '冰冰甜', trait: 'lick it fast in summer before it melts', traitBadge: '夏天舔着吃', keys: ['ice cream', 'icecream', 'gelato', '冰淇淋', '雪糕']},
-  {id: 'watermelon', theme: 'food', en: 'watermelon', zh: '西瓜', colorHex: '#e3535b', look: 'big round fruit, green outside and red inside', lookBadge: '绿皮红瓤', color: 'juicy and sweet with tiny black seeds', colorBadge: '多汁甜', trait: 'favorite cool summer fruit', traitBadge: '切块吃', keys: ['watermelon', 'melon', '西瓜']},
-  {id: 'strawberry', theme: 'food', en: 'strawberry', zh: '草莓', colorHex: '#e0424f', look: 'small red heart-shaped berry with tiny dots', lookBadge: '小红果', color: 'sweet and a little bit sour', colorBadge: '酸酸甜甜', trait: 'eat fresh or put on top of cakes', traitBadge: '配蛋糕', keys: ['strawberry', 'strawberries', 'berry', '草莓']},
-  {id: 'cake', theme: 'food', en: 'birthday cake', zh: '蛋糕', colorHex: '#f7c8d0', look: 'soft layered treat with cream and candles', lookBadge: '有蜡烛', color: 'sweet and fluffy', colorBadge: '香甜软', trait: 'make a wish and blow out candles before eating', traitBadge: '生日吃', keys: ['cake', 'birthday cake', 'cupcake', '蛋糕']},
-  {id: 'burger', theme: 'food', en: 'hamburger', zh: '汉堡', colorHex: '#e5a147', look: 'meat, cheese, and lettuce stacked between two buns', lookBadge: '夹心面包', color: 'warm, juicy, and tasty', colorBadge: '咸香肉感', trait: 'hold it with two hands and take a big bite', traitBadge: '大口咬', keys: ['burger', 'hamburger', 'cheeseburger', '汉堡', '汉堡包']},
-  {id: 'banana', theme: 'food', en: 'banana', zh: '香蕉', colorHex: '#f5c623', look: 'long curved yellow fruit', lookBadge: '弯弯黄', color: 'soft and sweet', colorBadge: '软糯甜', trait: 'peel off the skin first—monkeys love it', traitBadge: '剥皮吃', keys: ['banana', 'bananas', '香蕉']},
-  {id: 'noodles', theme: 'food', en: 'noodles', zh: '面条', colorHex: '#f3d284', look: 'long thin strands in a warm bowl', lookBadge: '长长条', color: 'warm and yummy with soup', colorBadge: '热乎鲜香', trait: 'slurp them up with chopsticks', traitBadge: '筷子吸溜', keys: ['noodle', 'noodles', 'ramen', 'pasta', '面条', '拉面', '面']},
+  {id: 'pizza', theme: 'food', en: 'pizza', zh: '披萨', colorHex: '#f4c44e', look: 'round pie cut into triangles', lookBadge: 'triangle slice', color: 'cheesy and savory', colorBadge: 'cheesy', trait: 'baked hot in an oven and shared with friends', traitBadge: 'hot from oven', keys: ['pizza', '披萨', '比萨']},
+  {id: 'icecream', theme: 'food', en: 'ice cream', zh: '冰淇淋', colorHex: '#ff9eb5', look: 'cold scoop on top of a crispy cone', lookBadge: 'on a cone', color: 'very sweet and icy cold', colorBadge: 'sweet & cold', trait: 'lick it fast in summer before it melts', traitBadge: 'melts in sun', keys: ['ice cream', 'icecream', 'gelato', '冰淇淋', '雪糕']},
+  {id: 'watermelon', theme: 'food', en: 'watermelon', zh: '西瓜', colorHex: '#e3535b', look: 'big round fruit, green outside and red inside', lookBadge: 'green & red', color: 'juicy and sweet with tiny black seeds', colorBadge: 'juicy & sweet', trait: 'favorite cool summer fruit', traitBadge: 'summer fruit', keys: ['watermelon', 'melon', '西瓜']},
+  {id: 'strawberry', theme: 'food', en: 'strawberry', zh: '草莓', colorHex: '#e0424f', look: 'small red heart-shaped berry with tiny dots', lookBadge: 'small red berry', color: 'sweet and a little bit sour', colorBadge: 'sweet & sour', trait: 'eat fresh or put on top of cakes', traitBadge: 'on cakes', keys: ['strawberry', 'strawberries', 'berry', '草莓']},
+  {id: 'cake', theme: 'food', en: 'birthday cake', zh: '蛋糕', colorHex: '#f7c8d0', look: 'soft layered treat with cream and candles', lookBadge: 'with candles', color: 'sweet and fluffy', colorBadge: 'sweet & soft', trait: 'make a wish and blow out candles before eating', traitBadge: 'blow candles', keys: ['cake', 'birthday cake', 'cupcake', '蛋糕']},
+  {id: 'burger', theme: 'food', en: 'hamburger', zh: '汉堡', colorHex: '#e5a147', look: 'meat, cheese, and lettuce stacked between two buns', lookBadge: 'two buns', color: 'warm, juicy, and tasty', colorBadge: 'warm & juicy', trait: 'hold it with two hands and take a big bite', traitBadge: 'big bite', keys: ['burger', 'hamburger', 'cheeseburger', '汉堡', '汉堡包']},
+  {id: 'banana', theme: 'food', en: 'banana', zh: '香蕉', colorHex: '#f5c623', look: 'long curved yellow fruit', lookBadge: 'long & yellow', color: 'soft and sweet', colorBadge: 'soft & sweet', trait: 'peel off the skin first—monkeys love it', traitBadge: 'peel skin', keys: ['banana', 'bananas', '香蕉']},
+  {id: 'noodles', theme: 'food', en: 'noodles', zh: '面条', colorHex: '#f3d284', look: 'long thin strands in a warm bowl', lookBadge: 'long & thin', color: 'warm and yummy with soup', colorBadge: 'warm soup', trait: 'slurp them up with chopsticks', traitBadge: 'use chopsticks', keys: ['noodle', 'noodles', 'ramen', 'pasta', '面条', '拉面', '面']},
 
   // --- 6 Cool Vehicles ---
-  {id: 'rocket', theme: 'vehicle', en: 'rocket', zh: '火箭', colorHex: '#e05344', look: 'tall pointy ship with fire at the bottom', lookBadge: '喷火尖头', color: 'blasts off into outer space', colorBadge: '飞太空', trait: 'counts 3-2-1 and flies astronauts to the moon', traitBadge: '去月球', keys: ['rocket', 'spaceship', '火箭', '飞船']},
-  {id: 'train', theme: 'vehicle', en: 'train', zh: '火车', colorHex: '#3c7ec2', look: 'very long with many connected cars', lookBadge: '长长车厢', color: 'runs fast on metal tracks', colorBadge: '跑铁轨', trait: 'carries lots of people across cities and goes Choo-choo', traitBadge: '呜呜开', keys: ['train', 'subway', '火车', '高铁', '地铁']},
-  {id: 'airplane', theme: 'vehicle', en: 'airplane', zh: '飞机', colorHex: '#6ba3d6', look: 'big metal bird with two wide wings', lookBadge: '大翅膀', color: 'flies high above the white clouds', colorBadge: '云端飞', trait: 'takes you far away to other countries', traitBadge: '跨国旅行', keys: ['airplane', 'plane', 'jet', '飞机']},
-  {id: 'firetruck', theme: 'vehicle', en: 'fire truck', zh: '消防车', colorHex: '#d93d34', look: 'bright red truck with a super long ladder', lookBadge: '红色长梯', color: 'races down city streets with flashing lights', colorBadge: '街上鸣笛', trait: 'sprays water to put out fires and rescue people', traitBadge: '喷水灭火', keys: ['fire truck', 'firetruck', 'fire engine', '消防车']},
-  {id: 'submarine', theme: 'vehicle', en: 'submarine', zh: '潜水艇', colorHex: '#f0b83a', look: 'yellow capsule boat with round windows', lookBadge: '圆窗舱体', color: 'dives deep under the ocean waves', colorBadge: '海底潜行', trait: 'explores fish, whales, and sunken treasure underwater', traitBadge: '深海探险', keys: ['submarine', 'sub', '潜水艇', '潜艇']},
-  {id: 'bicycle', theme: 'vehicle', en: 'bicycle', zh: '自行车', colorHex: '#47a37e', look: 'two wheels, handlebars, and pedals', lookBadge: '两个轮子', color: 'rides in parks and on bike paths', colorBadge: '公园骑', trait: 'you push the pedals with your feet and ring a bell', traitBadge: '脚蹬铃铛', keys: ['bicycle', 'bike', '自行车', '单车']},
+  {id: 'rocket', theme: 'vehicle', en: 'rocket', zh: '火箭', colorHex: '#e05344', look: 'tall pointy ship with fire at the bottom', lookBadge: 'tall & pointy', color: 'blasts off into outer space', colorBadge: 'outer space', trait: 'counts 3-2-1 and flies astronauts to the moon', traitBadge: 'flies to moon', keys: ['rocket', 'spaceship', '火箭', '飞船']},
+  {id: 'train', theme: 'vehicle', en: 'train', zh: '火车', colorHex: '#3c7ec2', look: 'very long with many connected cars', lookBadge: 'very long', color: 'runs fast on metal tracks', colorBadge: 'on tracks', trait: 'carries lots of people across cities and goes Choo-choo', traitBadge: 'Choo-choo!', keys: ['train', 'subway', '火车', '高铁', '地铁']},
+  {id: 'airplane', theme: 'vehicle', en: 'airplane', zh: '飞机', colorHex: '#6ba3d6', look: 'big metal bird with two wide wings', lookBadge: 'two big wings', color: 'flies high above the white clouds', colorBadge: 'in the sky', trait: 'takes you far away to other countries', traitBadge: 'flies far', keys: ['airplane', 'plane', 'jet', '飞机']},
+  {id: 'firetruck', theme: 'vehicle', en: 'fire truck', zh: '消防车', colorHex: '#d93d34', look: 'bright red truck with a super long ladder', lookBadge: 'red + ladder', color: 'races down city streets with flashing lights', colorBadge: 'city streets', trait: 'sprays water to put out fires and rescue people', traitBadge: 'sprays water', keys: ['fire truck', 'firetruck', 'fire engine', '消防车']},
+  {id: 'submarine', theme: 'vehicle', en: 'submarine', zh: '潜水艇', colorHex: '#f0b83a', look: 'yellow capsule boat with round windows', lookBadge: 'round windows', color: 'dives deep under the ocean waves', colorBadge: 'under sea', trait: 'explores fish, whales, and sunken treasure underwater', traitBadge: 'dives deep', keys: ['submarine', 'sub', '潜水艇', '潜艇']},
+  {id: 'bicycle', theme: 'vehicle', en: 'bicycle', zh: '自行车', colorHex: '#47a37e', look: 'two wheels, handlebars, and pedals', lookBadge: 'two wheels', color: 'rides in parks and on bike paths', colorBadge: 'in the park', trait: 'you push the pedals with your feet and ring a bell', traitBadge: 'push pedals', keys: ['bicycle', 'bike', '自行车', '单车']},
 
   // --- 6 Fun Toys & Objects ---
-  {id: 'robot', theme: 'toy', en: 'robot', zh: '机器人', colorHex: '#6c8ebf', look: 'shiny metal body with glowing eyes and buttons', lookBadge: '闪亮金属', color: 'in science labs, movies, or toy boxes', colorBadge: '科幻玩具', trait: 'walks beep-boop and helps do cool tasks', traitBadge: '滴滴干活', keys: ['robot', 'bot', '机器人']},
-  {id: 'football', theme: 'toy', en: 'football', zh: '足球', colorHex: '#333b42', look: 'round black-and-white ball', lookBadge: '黑白圆球', color: 'on a green grass field', colorBadge: '绿茵场', trait: 'kick it with your feet to score a goal', traitBadge: '脚踢进球', keys: ['football', 'soccer', 'soccer ball', 'ball', '足球', '球']},
-  {id: 'guitar', theme: 'toy', en: 'guitar', zh: '吉他', colorHex: '#d4873b', look: 'wooden musical body with six strings', lookBadge: '六根琴弦', color: 'on a music stage or in your room', colorBadge: '舞台乐器', trait: 'strum the strings with your fingers to play songs', traitBadge: '弹奏音乐', keys: ['guitar', 'ukulele', '吉他', '琴']},
-  {id: 'umbrella', theme: 'toy', en: 'umbrella', zh: '雨伞', colorHex: '#5b8ee6', look: 'colorful folding roof with a curved handle', lookBadge: '弯柄圆顶', color: 'outside on rainy or sunny days', colorBadge: '雨天户外', trait: 'pop it open over your head to stay dry in the rain', traitBadge: '挡风遮雨', keys: ['umbrella', '雨伞', '伞']},
-  {id: 'teddy', theme: 'toy', en: 'teddy bear', zh: '泰迪熊', colorHex: '#b87643', look: 'soft fluffy brown stuffed bear with a ribbon', lookBadge: '毛绒绒', color: 'on your bed or in a toy shop', colorBadge: '床头陪伴', trait: 'hug it tight at bedtime for sweet dreams', traitBadge: '抱着睡觉', keys: ['teddy', 'teddy bear', 'bear', 'plush', '泰迪熊', '小熊', '玩偶']},
-  {id: 'camera', theme: 'toy', en: 'camera', zh: '相机', colorHex: '#465461', look: 'small box with a round glass lens and a button', lookBadge: '大镜头', color: 'on trips, parties, and adventures', colorBadge: '旅行必备', trait: 'goes Click-flash to save happy photos forever', traitBadge: '咔嚓拍照', keys: ['camera', 'photo', '相机', '照相机']},
+  {id: 'robot', theme: 'toy', en: 'robot', zh: '机器人', colorHex: '#6c8ebf', look: 'shiny metal body with glowing eyes and buttons', lookBadge: 'metal body', color: 'in science labs, movies, or toy boxes', colorBadge: 'science lab', trait: 'walks beep-boop and helps do cool tasks', traitBadge: 'Beep-boop!', keys: ['robot', 'bot', '机器人']},
+  {id: 'football', theme: 'toy', en: 'football', zh: '足球', colorHex: '#333b42', look: 'round black-and-white ball', lookBadge: 'round ball', color: 'on a green grass field', colorBadge: 'grass field', trait: 'kick it with your feet to score a goal', traitBadge: 'kick to score', keys: ['football', 'soccer', 'soccer ball', 'ball', '足球', '球']},
+  {id: 'guitar', theme: 'toy', en: 'guitar', zh: '吉他', colorHex: '#d4873b', look: 'wooden musical body with six strings', lookBadge: 'six strings', color: 'on a music stage or in your room', colorBadge: 'music stage', trait: 'strum the strings with your fingers to play songs', traitBadge: 'plays songs', keys: ['guitar', 'ukulele', '吉他', '琴']},
+  {id: 'umbrella', theme: 'toy', en: 'umbrella', zh: '雨伞', colorHex: '#5b8ee6', look: 'colorful folding roof with a curved handle', lookBadge: 'curved handle', color: 'outside on rainy or sunny days', colorBadge: 'rainy days', trait: 'pop it open over your head to stay dry in the rain', traitBadge: 'stops rain', keys: ['umbrella', '雨伞', '伞']},
+  {id: 'teddy', theme: 'toy', en: 'teddy bear', zh: '泰迪熊', colorHex: '#b87643', look: 'soft fluffy brown stuffed bear with a ribbon', lookBadge: 'soft & fluffy', color: 'on your bed or in a toy shop', colorBadge: 'on your bed', trait: 'hug it tight at bedtime for sweet dreams', traitBadge: 'bedtime hug', keys: ['teddy', 'teddy bear', 'bear', 'plush', '泰迪熊', '小熊', '玩偶']},
+  {id: 'camera', theme: 'toy', en: 'camera', zh: '相机', colorHex: '#465461', look: 'small box with a round glass lens and a button', lookBadge: 'glass lens', color: 'on trips, parties, and adventures', colorBadge: 'on trips', trait: 'goes Click-flash to save happy photos forever', traitBadge: 'takes photos', keys: ['camera', 'photo', '相机', '照相机']},
 ];
 
 export const CHAT_INTERESTS = [
@@ -100,36 +100,35 @@ export const CHAT_INTERESTS = [
   {id: 'food', label: '🍕 美食/宠物', en: 'favorite yummy foods, snacks, or cute pets'},
 ];
 
-// 6 real, concrete Escape Room puzzle missions.
-// Every mission has 1 clear goal + 3 interlocking logic/riddle/trivia puzzles with deterministic solutions.
+// 6 ultra-crisp Escape Room puzzle missions (short <=14-word riddles, English-only badges).
 export const ESCAPE_MISSIONS = [
   {
     id: 'attic',
     label: '🏰 魔法阁楼',
-    goalZh: '🎯 逃出魔法阁楼：解开 3 道机关开门',
+    goalEn: '🎯 Escape Attic · 3 locks',
     puzzles: [
       {
         id: 'key',
-        badge: '🔑 铜钥匙',
-        prompt: 'The heavy attic door is locked! A note on a sleeping cat gives a real riddle for where the key is hidden: "I have four legs, I cannot walk, and I hold your dinner." Ask the child where to look for the key!',
+        badge: '🔑 Key',
+        prompt: 'Door locked! Key riddle: "Four legs, holds dinner." What is it?',
         answerEn: 'table',
-        hintEn: 'People sit around it to eat dinner in the kitchen or dining room!',
+        hintEn: 'You eat dinner on it!',
         keys: ['table', 'desk', 'dining table', '桌子', '餐桌', '桌'],
       },
       {
         id: 'light',
-        badge: '🔦 手电筒',
-        prompt: 'Awesome! They found the key under the table and opened the dark cupboard—but it is pitch black inside! On the shelf are a spoon, a flashlight, and a pillow. Ask which tool we should grab to see inside the dark cupboard!',
+        badge: '🔦 Light',
+        prompt: 'Too dark! Pick one to see: a spoon, a flashlight, or a pillow?',
         answerEn: 'flashlight',
-        hintEn: 'It shines a bright beam of light in the dark—starts with F!',
+        hintEn: 'It makes bright light in the dark!',
         keys: ['flashlight', 'torch', 'light', 'lamp', '手电', '手电筒', '灯'],
       },
       {
         id: 'code',
-        badge: '🔢 密码6',
-        prompt: 'Click! The flashlight shines on the secret door code riddle: "Count the legs of ONE spider, then minus TWO!" Ask the child what secret number opens the attic door!',
+        badge: '🔢 Code 6',
+        prompt: 'Last lock! What is five plus one?',
         answerEn: 'six',
-        hintEn: 'A spider has 8 legs. What is 8 minus 2?',
+        hintEn: 'Count after five: five, ...!',
         keys: ['six', '6', '六'],
       },
     ],
@@ -137,30 +136,30 @@ export const ESCAPE_MISSIONS = [
   {
     id: 'rocket',
     label: '🚀 修复火箭',
-    goalZh: '🎯 修复太空火箭：集齐 3 个部件升空',
+    goalEn: '🎯 Fix Rocket · 3 parts',
     puzzles: [
       {
         id: 'wire',
-        badge: '🩹 修好电线',
-        prompt: 'Our rocket broke on Mars! A loose wire snapped in half. In the toolbox we have sticky tape, a banana, and a hat. Ask which item can fix the broken wire!',
+        badge: '🩹 Wire',
+        prompt: 'Rocket wire broke! Fix it with sticky tape, or a banana?',
         answerEn: 'tape',
-        hintEn: 'It is sticky and holds broken pieces together—starts with T!',
+        hintEn: 'Sticky stuff that fixes things!',
         keys: ['tape', 'sticky tape', 'glue', '胶带', '透明胶', '胶水'],
       },
       {
         id: 'button',
-        badge: '🟠 橙色按钮',
-        prompt: 'Zzzap! Wire fixed! Now the control panel has red, blue, and orange buttons. The screen riddle says: "Mix RED and YELLOW—press THAT color button!" Ask which color button to press!',
+        badge: '🟠 Button',
+        prompt: 'Mix red and yellow! Press what color button?',
         answerEn: 'orange',
-        hintEn: 'It is the same color as a carrot or a pumpkin!',
+        hintEn: 'Same color as a carrot!',
         keys: ['orange', '橙', '橙色', '橘', '橘色'],
       },
       {
         id: 'launch',
-        badge: '🚀 密码9',
-        prompt: 'Engine roaring! One last launch code before blastoff: "What number comes right BEFORE ten?" Ask the child to call out the launch number!',
+        badge: '🚀 Code 9',
+        prompt: 'Launch code! What number comes right before ten?',
         answerEn: 'nine',
-        hintEn: 'Count up: seven, eight, ..., ten! Which number is missing?',
+        hintEn: 'Seven, eight, ..., ten!',
         keys: ['nine', '9', '九'],
       },
     ],
@@ -168,30 +167,30 @@ export const ESCAPE_MISSIONS = [
   {
     id: 'pirate',
     label: '🌊 海盗沉船',
-    goalZh: '🎯 打开海盗密室：破解 3 道船长机关',
+    goalEn: '🎯 Pirate Ship · 3 clues',
     puzzles: [
       {
         id: 'clock',
-        badge: '⏰ 时钟暗格',
-        prompt: 'Inside the sunken pirate ship, Captain Goldbeard left a riddle for the hidden switch: "I have hands and a face, and I tell you the time!" Ask what object in the cabin we should tap!',
+        badge: '⏰ Clock',
+        prompt: 'Secret switch! Goes tick-tock and tells time. What is it?',
         answerEn: 'clock',
-        hintEn: 'It goes tick-tock on the wall and shows hours and minutes!',
+        hintEn: 'It hangs on a wall and shows time!',
         keys: ['clock', 'watch', '时钟', '钟', '表', '手表'],
       },
       {
         id: 'gem',
-        badge: '💎 蓝宝石',
-        prompt: 'Click! A secret gem tray slides out with a red, green, and blue gem! The pirate map says: "Turn the gem that is the color of the deep ocean and the sunny sky!" Ask which color gem to turn!',
+        badge: '💎 Blue Gem',
+        prompt: 'Turn one gem! Same color as the sky. What color?',
         answerEn: 'blue',
-        hintEn: 'Look up at a clear sunny sky—what color is it?',
+        hintEn: 'Color of the ocean and sky!',
         keys: ['blue', '蓝', '蓝色'],
       },
       {
         id: 'magic_word',
-        badge: '🦜 礼貌口令',
-        prompt: 'A funny pirate parrot holds the treasure chest key! It squawks: "I only give the key when you say the polite magic word when asking for something!" Ask what polite English word to say to the parrot!',
+        badge: '🦜 Please',
+        prompt: 'Parrot has the key! Say a polite word: please, or go?',
         answerEn: 'please',
-        hintEn: 'When you want something politely, you say "May I have the key, ...?"',
+        hintEn: 'Say "Key, ...!" politely!',
         keys: ['please', 'thank', 'thanks', '请', '谢谢'],
       },
     ],
@@ -199,30 +198,30 @@ export const ESCAPE_MISSIONS = [
   {
     id: 'dino_museum',
     label: '🦖 恐龙密馆',
-    goalZh: '🎯 走出恐龙博物馆：破解 3 道展厅谜题',
+    goalEn: '🎯 Dino Hall · 3 clues',
     puzzles: [
       {
         id: 'leaves',
-        badge: '🌿 喂饱恐龙',
-        prompt: 'At night in the Dino Museum, a friendly long-neck dinosaur blocks the exit because it is hungry! On the cart are green leaves, a shoe, and a soccer ball. Ask what we should feed the plant-eating dinosaur!',
+        badge: '🌿 Leaves',
+        prompt: 'Hungry dino! Feed it green leaves, or a shoe?',
         answerEn: 'leaves',
-        hintEn: 'Long-neck dinosaurs eat green things that grow on tall trees!',
+        hintEn: 'Green things on trees!',
         keys: ['leaf', 'leaves', 'tree', 'plant', 'grass', '树叶', '叶子', '草'],
       },
       {
         id: 'bone',
-        badge: '🦴 补全化石',
-        prompt: 'Munch munch! The dinosaur steps aside! Next, the T-Rex skeleton is missing one piece. The sign riddle says: "I am hard and white inside your body, and dogs love to chew me!" Ask what piece is missing!',
+        badge: '🦴 Bone',
+        prompt: 'T-Rex lost a white piece! Dogs love to chew it. What is it?',
         answerEn: 'bone',
-        hintEn: 'Starts with B—a skeleton is made of lots of these white pieces!',
+        hintEn: 'Hard and white, starts with B!',
         keys: ['bone', 'bones', 'tooth', 'teeth', '骨头', '化石', '牙齿'],
       },
       {
         id: 'eyes',
-        badge: '🔢 密码4',
-        prompt: 'Snap! The skeleton shines and opens the keypad! Final museum door riddle: "How many eyes do TWO dinosaurs have altogether?" Ask the child for the exit code!',
+        badge: '🔢 Code 4',
+        prompt: 'Exit code! Two dinos have how many eyes?',
         answerEn: 'four',
-        hintEn: 'One dinosaur has 2 eyes. So 2 plus 2 equals...?',
+        hintEn: 'Two plus two equals...?',
         keys: ['four', '4', '四'],
       },
     ],
@@ -230,30 +229,30 @@ export const ESCAPE_MISSIONS = [
   {
     id: 'candy_factory',
     label: '🍫 糖果工厂',
-    goalZh: '🎯 做出黄金巧克力：完成 3 步配方解密',
+    goalEn: '🎯 Candy Lab · 3 steps',
     puzzles: [
       {
         id: 'milk',
-        badge: '🥛 鲜牛奶',
-        prompt: 'To leave the locked Chocolate Factory, we must make one Golden Chocolate! First ingredient riddle: "I am white, I come from cows, and you drink me at breakfast!" Ask what to pour in first!',
+        badge: '🥛 Milk',
+        prompt: 'White drink from cows! What do we pour in?',
         answerEn: 'milk',
-        hintEn: 'Cows make this yummy white drink—starts with M!',
+        hintEn: 'Yummy white breakfast drink!',
         keys: ['milk', 'cream', '牛奶', '奶'],
       },
       {
         id: 'heat',
-        badge: '🔥 加热融化',
-        prompt: 'Splash! Now the chocolate block is frozen rock-hard! To melt it into smooth liquid, should we put it on warm fire or cold ice? Ask which one melts chocolate!',
+        badge: '🔥 Melt',
+        prompt: 'Melt hard chocolate! Use hot fire, or cold ice?',
         answerEn: 'fire',
-        hintEn: 'Does something HOT or something COLD melt chocolate?',
+        hintEn: 'Hot or cold melts chocolate?',
         keys: ['fire', 'hot', 'heat', 'warm', 'oven', '火', '热', '加热'],
       },
       {
         id: 'shape',
-        badge: '🔺 三角模具',
-        prompt: 'Melted and golden! Last step: pick the right mold! The recipe says: "Choose the shape that has THREE straight sides!" Ask which shape to pick!',
+        badge: '🔺 Triangle',
+        prompt: 'Last mold! Which shape has THREE sides?',
         answerEn: 'triangle',
-        hintEn: 'A pizza slice has this 3-sided shape—starts with T!',
+        hintEn: 'Like a pizza slice!',
         keys: ['triangle', '三角形', '三角'],
       },
     ],
@@ -261,30 +260,30 @@ export const ESCAPE_MISSIONS = [
   {
     id: 'robot_lab',
     label: '🤖 重启机器人',
-    goalZh: '🎯 唤醒小机器人：修复 3 项核心系统',
+    goalEn: '🎯 Wake Robot · 3 steps',
     puzzles: [
       {
         id: 'battery',
-        badge: '🔋 能量电池',
-        prompt: 'Little robot Beep-Boop ran out of power and fell asleep! On the desk are a battery, an umbrella, and a fork. Ask which thing gives a robot power!',
+        badge: '🔋 Battery',
+        prompt: 'Robot has no power! Give it a battery, or a fork?',
         answerEn: 'battery',
-        hintEn: 'Toys and remote controls need this inside to turn on—starts with B!',
+        hintEn: 'Toys need it for power!',
         keys: ['battery', 'batteries', 'power', 'charge', 'charger', '电池', '充电'],
       },
       {
         id: 'opposite',
-        badge: '👁 校准镜头',
-        prompt: 'Beep! Power on! Now the robot camera test asks a word puzzle: "What is the opposite of BIG?" Ask the child to tell the robot the opposite word!',
+        badge: '👁 Small',
+        prompt: 'Eye test! What is the opposite of BIG?',
         answerEn: 'small',
-        hintEn: 'An elephant is big, and an ant is...?',
+        hintEn: 'Elephants are big, ants are...?',
         keys: ['small', 'little', 'tiny', '小'],
       },
       {
         id: 'sound',
-        badge: '🐶 语音唤醒',
-        prompt: 'Camera clear! Final voice lock on the robot: "Which friendly pet barks Woof-Woof and wags its tail?" Ask the child to say the password animal!',
+        badge: '🐶 Dog',
+        prompt: 'Voice lock! What cute pet says Woof?',
         answerEn: 'dog',
-        hintEn: 'It is a cute furry pet that says Woof—starts with D!',
+        hintEn: 'A pet that barks Woof!',
         keys: ['dog', 'puppy', 'doggy', '狗', '小狗'],
       },
     ],
@@ -292,9 +291,9 @@ export const ESCAPE_MISSIONS = [
 ];
 
 export const STEP_LABELS = {
-  escape: ['🔑 机关 1', '🔦 机关 2', '🏆 破门'],
-  chest: ['📏 外形', '🎨 颜色', '🔊 习性'],
-  chat: ['👋 聊兴趣', '💬 深聊', '🌟 默契'],
+  escape: ['🔑 Lock 1', '🔦 Lock 2', '🏆 Open'],
+  chest: ['📏 Look', '🎨 Color', '🔊 Sound'],
+  chat: ['👋 Hi', '💬 Chat', '🌟 Besties'],
 };
 
 const SENTENCE_STARTERS = /^(i|i'm|im|it|it's|its|here|give|have|eat|drink|let's|lets|is|are|what|where|can|do|does|how|why|who|my|this|that|you|we|he|she|they|please|happy|good|yummy|look|because|maybe|yes\s+i|no\s+i)\b/i;
@@ -496,25 +495,20 @@ export function buildDynamicInstructions(state) {
     const m = state.mission;
     if (state.won) {
       return [
-        `You are the Escape Room host! The child JUST solved all 3 real puzzles and escaped "${m.label}"!`,
+        `You are the Escape Room host! The child JUST cracked all 3 locks and won "${m.goalEn}"!`,
         tierGuidance(tier),
-        'Cheer wildly with sound effects! Celebrate their smart detective brain and ask which escape room they want to crack next (?)!',
+        'ULTRA-SHORT RULE: Under 14 words total! Cheer wildly ("BOOM! Door open! You are a genius!") and ask if they want to play another room!',
       ].join(' ');
     }
     const cur = m.puzzles[Math.min(state.step, m.puzzles.length - 1)];
-    const solvedBadges = state.solved.map(id => m.puzzles.find(p => p.id === id)?.badge).filter(Boolean);
     return [
-      `You are the focused, witty Escape Room Puzzle Master running "${m.label}".`,
+      'You are a super-clear, upbeat Escape Room host for a young Chinese English learner.',
       coreRules,
-      `MISSION GOAL: ${m.goalZh}`,
-      `ALREADY SOLVED (${solvedBadges.length}/3): ${solvedBadges.join(', ') || 'none yet'}.`,
-      `CURRENT REAL PUZZLE TO SOLVE RIGHT NOW: ${cur.prompt}`,
-      `EXACT SECRET SOLUTION: "${cur.answerEn}" (NEVER give away "${cur.answerEn}" directly unless they fail twice!).`,
-      `HELPFUL HINT IF THEY GUESS WRONG OR PAUSE: ${cur.hintEn}`,
-      'CRITICAL PUZZLE RULES:',
-      '- Stay 100% locked onto THIS concrete puzzle! NEVER invent random unrelated A-or-B choices or drift off-topic.',
-      '- If the child guesses wrong, laugh warmly, tell them why that item/number did not unlock the mechanism, give a clearer hint toward the real answer, and ask them to try again (?)!',
-      '- As soon as the child gets the right answer, cheer ("Click! Unlocked!"), celebrate what just opened, and IMMEDIATELY introduce the next real puzzle!',
+      'ULTRA-SHORT RULE (CRITICAL): Speak SLOWLY. Keep EVERY reply under 14 words! NEVER tell long setups or long stories—jump straight to the short fun puzzle!',
+      `CURRENT PUZZLE RIGHT NOW: ${cur.prompt}`,
+      `SECRET ANSWER: "${cur.answerEn}" (do not say "${cur.answerEn}" directly).`,
+      `SHORT HINT IF WRONG: ${cur.hintEn}`,
+      'When they solve it, cheer loudly ("YES! Click! Lock open!") and IMMEDIATELY ask the next short puzzle!',
     ].join(' ');
   }
 
@@ -548,7 +542,7 @@ export function buildGreetingPrompt(state) {
   }
   if (state.mode === 'escape') {
     const p0 = state.mission.puzzles[0];
-    return `Begin with a dramatic lock sound "Clank, clank!" and a short breath, then set the escape room scene in 1 exciting short sentence and present Puzzle #1 clearly: ${p0.prompt} Remember: NEVER say the answer "${p0.answerEn}"!`;
+    return `Say "Clank, clank!" slowly, then IMMEDIATELY ask this short puzzle in UNDER 14 WORDS: ${p0.prompt} Never say "${p0.answerEn}"!`;
   }
   if (state.interest.id === 'free') {
     return 'Begin with two cheerful puppy barks "Woof, woof!" and a short breath, then say hi as Sunny the puppy and ask ONE super easy, exciting question to learn what they love most today—like games, cartoons, sports, or yummy food? Must end with a question!';
