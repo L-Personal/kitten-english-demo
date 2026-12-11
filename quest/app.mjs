@@ -3,7 +3,7 @@ import {
   buildDynamicInstructions, buildFollowUpNudge, buildGreetingPrompt, buildHintPrompt,
   buildSimplerPrompt, createQuestState, isRepeatedUtterance, needsFollowUpQuestion,
 } from './engine.mjs';
-import {renderChatSvg, renderChestSvg, renderEscapeSvg} from './art.mjs';
+import {detectChatProp, renderChatSvg, renderChestSvg, renderEscapeSvg} from './art.mjs';
 import {connectBailianRtc} from './rtc.mjs';
 import {lookupWord, lookupWordOnline, playWordAudio, tokenizeSentence} from './vocab.mjs';
 
@@ -41,6 +41,7 @@ let activeLookupWord = '';
 let autoFollowUpUsed = false;
 let followUpTimer = null;
 let lastAiText = '';
+let liveChatProp = null;
 
 function warmUpAudioOutput() {
   // Play an inaudible 50ms pulse inside the tap gesture so iOS Safari wakes its speaker pipeline early
@@ -223,17 +224,41 @@ function playTone(notes, wave = 'triangle') {
   });
 }
 
-function playSfx(kind) {
-  if (kind === 'chomp') {
-    playTone([[330, 0, 0.06, 0.12], [260, 0.09, 0.06, 0.12], [587.33, 0.2, 0.12, 0.13], [880, 0.3, 0.22, 0.14]]);
-  } else if (kind === 'slurp') {
-    playTone([[420, 0, 0.08, 0.11], [540, 0.08, 0.08, 0.12], [740, 0.17, 0.12, 0.13], [987.77, 0.27, 0.22, 0.14]], 'sine');
+function playSfx(kind, step = 1) {
+  if (kind === 'tapMic') {
+    // Bouncy cartoon bubble-pop up when opening mic
+    playTone([[440, 0, 0.06, 0.11], [660, 0.045, 0.09, 0.13]], 'sine');
+  } else if (kind === 'closeMic') {
+    // Crisp soft submit chime
+    playTone([[660, 0, 0.06, 0.09], [880, 0.05, 0.08, 0.1]], 'sine');
   } else if (kind === 'unlock') {
-    playTone([[587.33, 0, 0.12, 0.13], [880, 0.1, 0.24, 0.15]]);
+    // Ascending magic harp chime that pitches higher on each unlocked step!
+    const mult = step >= 2 ? 1.12 : 1;
+    playTone([
+      [523.25 * mult, 0, 0.09, 0.13],
+      [659.25 * mult, 0.07, 0.09, 0.14],
+      [783.99 * mult, 0.14, 0.11, 0.15],
+      [1046.5 * mult, 0.21, 0.24, 0.17],
+    ], 'triangle');
+  } else if (kind === 'sentence') {
+    // Sparkly star bell for speaking a complete English sentence
+    playTone([[987.77, 0, 0.1, 0.12], [1318.5, 0.08, 0.22, 0.14]], 'sine');
   } else if (kind === 'win') {
-    playTone([[523.25, 0, 0.14, 0.15], [659.25, 0.11, 0.14, 0.15], [783.99, 0.22, 0.16, 0.15], [1046.5, 0.34, 0.45, 0.18]]);
+    // Joyful cartoon fanfare with triumphant high sparkle
+    playTone([
+      [523.25, 0, 0.11, 0.15],
+      [659.25, 0.09, 0.11, 0.15],
+      [783.99, 0.18, 0.12, 0.16],
+      [1046.5, 0.28, 0.16, 0.18],
+      [783.99, 0.42, 0.09, 0.13],
+      [1046.5, 0.50, 0.42, 0.20],
+    ], 'triangle');
+  } else if (kind === 'pop') {
+    // Playful marimba bubble pop on new topic / button tap
+    playTone([[587.33, 0, 0.06, 0.1], [783.99, 0.05, 0.08, 0.1]], 'sine');
   } else if (kind === 'ping') {
-    playTone([[660, 0, 0.1, 0.09]], 'sine');
+    // Gentle warm marimba nudge (friendly, never harsh)
+    playTone([[523.25, 0, 0.08, 0.09], [659.25, 0.07, 0.1, 0.09]], 'sine');
   }
 }
 
@@ -354,7 +379,7 @@ function renderArt() {
     ? renderEscapeSvg(state, currentPhase)
     : state.mode === 'chest'
       ? renderChestSvg(state, currentPhase)
-      : renderChatSvg(state, currentPhase);
+      : renderChatSvg(state, currentPhase, liveChatProp);
 }
 
 function render() {
@@ -410,12 +435,16 @@ function handleDialogueProgress(speaker, text) {
   }
   if (state.won && !prevWon) {
     awardStars(5, '🏆 +5 ⭐ Awesome!', true);
+    playSfx('win');
   } else if (res.completeSentence) {
     awardStars(2, '🌟 +2 ⭐ Full Sentence!');
+    playSfx(state.step > prevStep ? 'unlock' : 'sentence', state.step);
   } else if (state.step > prevStep) {
     awardStars(1, '🔓 +1 ⭐ Unlocked!');
+    playSfx('unlock', state.step);
+  } else if (res.sfx) {
+    playSfx(res.sfx, state.step);
   }
-  if (res.sfx) playSfx(res.sfx);
   if (res.promptChanged && liveSession) {
     liveSession.updateInstructions(buildDynamicInstructions(state));
   }
@@ -514,6 +543,12 @@ async function startLive() {
         if (ev.type === 'heard' && ev.text) {
           autoFollowUpUsed = false;
           clearTimeout(followUpTimer);
+          const maybeProp = state.mode === 'chat' ? detectChatProp(ev.text) : null;
+          if (maybeProp && maybeProp !== liveChatProp) {
+            liveChatProp = maybeProp;
+            playSfx('pop');
+            renderArt();
+          }
           dom['heard-line'].textContent = `🎤 ${ev.text}`;
           dom['heard-line'].hidden = false;
           handleDialogueProgress('user', ev.text);
@@ -523,6 +558,13 @@ async function startLive() {
         if (ev.text) {
           promptText = ev.text;
           renderClickableWords(dom['prompt-en'], promptText);
+          if (state.mode === 'chat') {
+            const aiProp = detectChatProp(ev.text);
+            if (aiProp && aiProp !== liveChatProp) {
+              liveChatProp = aiProp;
+              renderArt();
+            }
+          }
         }
       },
       onError(msg) {
@@ -576,6 +618,10 @@ function openMode(mode) {
     interest: selectedChatInterest,
   });
   lastPicked[mode] = mode === 'escape' ? state.mission.id : (mode === 'chest' ? state.treasure.id : state.interest.id);
+  liveChatProp = mode === 'chat'
+    ? ({games: 'game', cartoons: 'game', sports: 'sport', science: 'space', food: 'food'}[selectedChatInterest] || null)
+    : null;
+  playSfx('pop');
   dom['btn-new-topic'].textContent = mode === 'chest' ? '🎲 换个宝藏' : (mode === 'escape' ? '🎲 换个密室' : '🎲 重开聊');
   promptText = '正在连接伙伴…';
   currentPhase = 'connecting';
@@ -605,6 +651,7 @@ dom['btn-mic'].onclick = () => {
   if (liveSession) {
     micOpen = liveSession.toggleMic();
     dom['btn-mic'].dataset.active = String(micOpen);
+    playSfx(micOpen ? 'tapMic' : 'closeMic');
   } else if (hasRelay()) {
     void startLive();
   } else {
